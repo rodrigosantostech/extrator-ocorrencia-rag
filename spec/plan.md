@@ -18,7 +18,7 @@ Todas as fases abaixo foram implementadas e testadas.
 
 ## Fase 3 — RAG (recuperação) ✅
 
-- `rag.py` — índice TF-IDF dos blocos RAG-01 a RAG-09 do manual, busca top-k por cosseno
+- `rag_blocos.py` — índice TF-IDF dos blocos RAG-01 a RAG-09 do manual (`11_resumo_rag.md`), busca top-k por cosseno
 
 ## Fase 4 — Pipeline de extração ✅
 
@@ -46,7 +46,7 @@ Todas as fases abaixo foram implementadas e testadas.
 
 ## Fase 9 — Testes e documentação ✅
 
-- 105 testes com pytest (mascaramento, segurança, RAG, validação, consolidação, pipeline, fixtures)
+- 144 testes com pytest (mascaramento, segurança, RAG, validação, consolidação, pipeline, fixtures)
 - Benchmark executado: 16 casos nas 3 versões
 - README, ARCHITECTURE.md, PROMPT_ARCHITECTURE.md atualizados
 - Containerfile e compose.yaml criados

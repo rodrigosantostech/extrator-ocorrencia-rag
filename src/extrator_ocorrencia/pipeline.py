@@ -6,7 +6,7 @@ import time
 from . import settings
 from .llm import chamar
 from .masking import mascarar
-from .rag import buscar_trechos
+from .rag_blocos import buscar_trechos
 from .security import filtrar_seguranca
 from .validation import validar_extracao
 

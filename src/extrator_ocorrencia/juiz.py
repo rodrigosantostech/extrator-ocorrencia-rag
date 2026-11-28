@@ -13,7 +13,7 @@ from pathlib import Path
 from . import settings
 from .llm import chamar
 from .masking import mascarar
-from .rag import obter_indice
+from .rag_blocos import obter_indice
 
 CRITERIOS = {"aderencia": 4, "completude": 4, "clareza": 2}
 AVISO = "Julgamento automático, feito pelo mesmo modelo avaliado; pendente de revisão humana."

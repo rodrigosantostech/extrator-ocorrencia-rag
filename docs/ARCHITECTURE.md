@@ -52,7 +52,7 @@ Filtro local baseado em regex que detecta:
 
 O filtro opera antes da API, sem custo de tokens. No v3, é complementado pelo filtro LLM (etapa 3A).
 
-### 3. RAG — Recuperação de trechos (`rag.py`)
+### 3. RAG — Recuperação de trechos (`rag_blocos.py`)
 
 Indexação do manual operacional com TF-IDF (scikit-learn).
 
@@ -209,7 +209,14 @@ src/extrator_ocorrencia/
 ├── config.py           # Configuração de caminhos
 ├── masking.py          # Mascaramento de dados sensíveis
 ├── security.py         # Filtro de segurança (regex)
-├── rag.py              # Índice TF-IDF e busca de trechos
+├── rag_blocos.py       # Índice TF-IDF dos 9 blocos do Anexo B (pipeline avaliado)
+├── rag.py              # Índice dos 189 trechos com manifesto (extrair e consultar)
+├── base.py             # Leitura e verificação do manifesto
+├── config.py, api.py   # Configuração e cliente Responses API (extrair e consultar)
+├── extracao.py         # Extração unitária v1–v3 (comando extrair)
+├── assistente.py       # Consulta ao manual em duas etapas (comando consultar)
+├── privacidade.py      # Minimização e filtros do assistente
+├── relatorio.py        # Relatórios HTML/JSON do assistente
 ├── llm.py              # Cliente OpenAI centralizado
 ├── pipeline.py         # Extração v1, v2, v3
 ├── validation.py       # Validação de JSON, loja, gravidade

@@ -1,0 +1,176 @@
+{
+  "titulo": "Manual de Operações Rede Saúde Viva",
+  "versao": "2026.3",
+  "formato": "manual-modular-1",
+  "data": "2026-11-23",
+  "origem": "Reorganização do manual existente, autorizada pelo usuário nesta conversa.",
+  "natureza": "Base fictícia e sintética; propostas pendentes preservadas; não representa política de empresa real.",
+  "original_sha256": "fc83c434b2221d1d5b6c9cf18633e3b56f043721a0f5018dfd3a442169457007",
+  "original_referencia": "docs/referencias/manual_operacoes_saude_viva_v2026.3.md",
+  "ordem_original": [
+    "identificacao",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "anexo_a",
+    "anexo_b"
+  ],
+  "documentos": [
+    {
+      "arquivo": "00_contexto.md",
+      "titulo": "Identificação e escopo",
+      "partes": [
+        "identificacao",
+        "1"
+      ],
+      "secoes_indexadas": [],
+      "anexo_rag": false,
+      "sha256": "bd7ba26c10da571359a471e5bec9ef8a9658a8b57261e77b06dbaebb5f224838"
+    },
+    {
+      "arquivo": "01_lojas.md",
+      "titulo": "Diretório de lojas",
+      "partes": [
+        "2"
+      ],
+      "secoes_indexadas": [
+        2
+      ],
+      "anexo_rag": false,
+      "sha256": "73aa1c30c3de947e76e2d40f6d472239c62a5b2b6219d0b004f30bb6599044d1"
+    },
+    {
+      "arquivo": "02_fluxo_e_contrato.md",
+      "titulo": "Fluxo e contrato de extração",
+      "partes": [
+        "3",
+        "4"
+      ],
+      "secoes_indexadas": [
+        4
+      ],
+      "anexo_rag": false,
+      "sha256": "3938526a97a417dd4f2300e12d774dda0a4b6c9e0ee7c5b6fe6599c5923a36f2"
+    },
+    {
+      "arquivo": "03_gravidade_e_decisao.md",
+      "titulo": "Gravidade, ações e decisão",
+      "partes": [
+        "5",
+        "6"
+      ],
+      "secoes_indexadas": [
+        5,
+        6
+      ],
+      "anexo_rag": false,
+      "sha256": "4fde3fe06af97b011e534b3779baa7f45d5ceaaf04b642b72ff5e1e8f9127ce6"
+    },
+    {
+      "arquivo": "04_taxonomia.md",
+      "titulo": "Taxonomia de ocorrências",
+      "partes": [
+        "7"
+      ],
+      "secoes_indexadas": [
+        7
+      ],
+      "anexo_rag": false,
+      "sha256": "92999a2d6dea05f408ea35af18d5470b916df19252b59236ed23712013416bbf"
+    },
+    {
+      "arquivo": "05_prioridade.md",
+      "titulo": "Pontuação e prioridade",
+      "partes": [
+        "8"
+      ],
+      "secoes_indexadas": [
+        8
+      ],
+      "anexo_rag": false,
+      "sha256": "fa12ef2bb3e8bd0ad0ccf50bd18f9a4e0a6e6e1aa94eabde868e983445a06b81"
+    },
+    {
+      "arquivo": "06_linguagem_e_equidade.md",
+      "titulo": "Linguagem informal e equidade",
+      "partes": [
+        "9",
+        "12"
+      ],
+      "secoes_indexadas": [
+        9,
+        12
+      ],
+      "anexo_rag": false,
+      "sha256": "70f3b23ee35fb81587db83bede29293dc3328b313bb8deabbb93822176f97ff9"
+    },
+    {
+      "arquivo": "07_seguranca_e_privacidade.md",
+      "titulo": "Segurança e privacidade",
+      "partes": [
+        "10",
+        "11"
+      ],
+      "secoes_indexadas": [],
+      "anexo_rag": false,
+      "sha256": "ee77f90e0bb9e57f1984c579d6da671e039ae5b2b93f88c4c4d6b10fa129b061"
+    },
+    {
+      "arquivo": "08_avaliacao_e_historico.md",
+      "titulo": "Avaliação, rastreabilidade e decisões",
+      "partes": [
+        "13",
+        "14",
+        "15"
+      ],
+      "secoes_indexadas": [],
+      "anexo_rag": false,
+      "sha256": "743e1502c1efcc230be586427aca5a2293a0b42e4c3d08a9250e36d55a9239c9"
+    },
+    {
+      "arquivo": "09_consolidacao.md",
+      "titulo": "Consolidação de mensagens",
+      "partes": [
+        "16"
+      ],
+      "secoes_indexadas": [
+        16
+      ],
+      "anexo_rag": false,
+      "sha256": "de4b0fae282d799bc8e8f3bafc0351d358bf41920cce6db56b2f95a12b51ef03"
+    },
+    {
+      "arquivo": "10_exemplos.md",
+      "titulo": "Exemplos sintéticos de saída",
+      "partes": [
+        "anexo_a"
+      ],
+      "secoes_indexadas": [],
+      "anexo_rag": false,
+      "sha256": "ef1d482dea0ab8079e2a12223f7765ce7491526348b468b82cdfe81bcb142720"
+    },
+    {
+      "arquivo": "11_resumo_rag.md",
+      "titulo": "Resumo identificado para recuperação",
+      "partes": [
+        "anexo_b"
+      ],
+      "secoes_indexadas": [],
+      "anexo_rag": true,
+      "sha256": "77120bdd4f4450b65c1f6414fe7ecf704c7da079c2ac96f6280cef1a85f5bc8b"
+    }
+  ]
+}

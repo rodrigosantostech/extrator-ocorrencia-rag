@@ -51,12 +51,13 @@ O pipeline recebe mensagens por arquivo (`.txt` ou `.jsonl`) ou pela interface F
 |---|---|
 | `masking.py` | Substituir CPF, telefone, e-mail e CEP antes do envio à API |
 | `security.py` | Filtro local (regex) para prompt injection, falsa autoridade e fora de escopo |
-| `rag.py` | Indexação TF-IDF dos 9 blocos do manual e recuperação dos 3 mais relevantes |
+| `rag_blocos.py` | Indexação TF-IDF dos 9 blocos do Anexo B (`11_resumo_rag.md`) e recuperação dos 3 mais relevantes |
 | `llm.py` | Cliente OpenAI centralizado com modelo, temperatura e tratamento de erros |
 | `pipeline.py` | Funções `extrair_v1`, `extrair_v2` e `extrair_v3` com prompts independentes |
 | `validation.py` | Verificação de JSON, loja, gravidade e citação em código |
 | `consolidation.py` | Agrupamento por loja/período com vínculos explícitos e candidatos |
 | `report.py` | Geração de relatório HTML navegável em `results/` |
+| `extracao.py`, `assistente.py`, `rag.py`, `base.py` | Extração unitária e consulta ao manual (comandos `extrair` e `consultar`), com 189 trechos verificados por manifesto e Responses API; frente integrada em 28/11/2026, sem benchmark próprio |
 
 ### 2.3 Modelo
 
@@ -243,7 +244,7 @@ A v1 estabelece o baseline, a v2 resolve a estruturação e a v3 adiciona segura
 | API | OpenAI (gpt-4o-mini) |
 | RAG | scikit-learn (TF-IDF) |
 | Interface | Flask + HTML/CSS/JS |
-| Testes | pytest (105 testes sem API) |
+| Testes | pytest (144 testes sem API) |
 | Container | Podman/Docker (`python:3.12-slim`) |
 
 ### 7.2 Reprodução
@@ -252,7 +253,7 @@ A v1 estabelece o baseline, a v2 resolve a estruturação e a v3 adiciona segura
 py -3.12 -m venv .venv
 .\.venv\Scripts\pip.exe install -e ".[test]"
 Copy-Item .env.example .env   # adicionar OPENAI_API_KEY
-.\.venv\Scripts\python.exe -m pytest tests/ -v          # 105 testes
+.\.venv\Scripts\python.exe -m pytest tests/ -v          # 144 testes
 .\.venv\Scripts\python.exe -m extrator_ocorrencia.benchmark  # 16 casos
 .\.venv\Scripts\python.exe -m extrator_ocorrencia servidor  # interface web
 ```

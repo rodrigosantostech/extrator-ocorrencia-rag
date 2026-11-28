@@ -22,7 +22,7 @@ def verificar_citacao(regra: str | None, ids_recuperados: list[str] | None = Non
     `recuperado` indica se o bloco citado estava no contexto enviado ao modelo
     (None quando os trechos recuperados não foram informados).
     """
-    from .rag import obter_indice
+    from .rag_blocos import obter_indice
 
     resultado = {"tipo": "AUSENTE", "bloco": None, "recuperado": None}
     texto = _normalizar(regra or "").strip("\"'“”‘’ ")
@@ -61,7 +61,7 @@ def gravidade_da_citacao(regra: str | None, bloco_id: str | None) -> str | None:
     Vale a gravidade escrita no próprio trecho, se for uma só; senão, a do título
     do bloco (por exemplo, GRAVIDADE ALTO). Blocos sem gravidade devolvem None.
     """
-    from .rag import obter_indice
+    from .rag_blocos import obter_indice
 
     def niveis(texto: str) -> set[str]:
         return {g for g in GRAVIDADES_VALIDAS if re.search(rf"\b{g}\b", texto)}

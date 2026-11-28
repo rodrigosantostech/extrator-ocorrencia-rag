@@ -1,0 +1,5 @@
+# A base documental é verificada por SHA-256 no manifesto, calculado com quebras de linha LF.
+# Fixar LF evita divergência de hash em clones no Windows com core.autocrlf=true.
+data/documents/** text eol=lf
+docs/referencias/** text eol=lf
+data/datasets/** text eol=lf

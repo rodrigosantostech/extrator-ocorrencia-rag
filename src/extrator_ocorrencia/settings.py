@@ -8,13 +8,15 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+# Modelo do pipeline v1/v2/v3, do benchmark e da interface web. Separado de OPENAI_MODEL,
+# que pertence aos comandos `extrair` e `consultar` (config.py, Responses API).
+OPENAI_MODEL: str = os.getenv("OPENAI_MODEL_PIPELINE", "gpt-4o-mini")
 OPENAI_TEMPERATURE: float = float(os.getenv("OPENAI_TEMPERATURE", "0.0"))
 FLASK_PORT: int = int(os.getenv("FLASK_PORT", "5000"))
 
 RAIZ: Path = Path(__file__).resolve().parents[2]
 DOCUMENTOS: Path = RAIZ / "data" / "documents"
-MANUAL: Path = DOCUMENTOS / "manual_operacoes_saude_viva_v2026.3.md"
+MANUAL: Path = DOCUMENTOS / "manual_v2026_3" / "11_resumo_rag.md"
 DATASETS: Path = RAIZ / "data" / "datasets"
 RESULTADOS: Path = RAIZ / "results"
 

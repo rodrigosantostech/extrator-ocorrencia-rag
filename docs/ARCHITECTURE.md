@@ -225,10 +225,32 @@ src/extrator_ocorrencia/
 ├── report.py           # Geração de relatório HTML
 ├── benchmark.py        # Benchmark dos 16 casos, repetições e casos complementares
 ├── juiz.py             # Juiz automático de acao_necessaria (complementar, sujeito a revisão humana)
-└── web/
+├── agente/             # Agente conversacional (guardrails, memoria, ferramentas, orquestrador, relatorio)
+├── web/
     ├── __init__.py
     ├── app.py           # Aplicação Flask
     ├── stats.py         # Contagens para os gráficos do painel
     ├── templates/       # HTML (base, index, dashboard, comparison, detail, vazio)
     └── static/          # CSS e JavaScript
 ```
+
+## Agente conversacional (`agente/`)
+
+Adicionado em 28/11/2026. Conversa com memória curta sobre o manual e as ocorrências, na página **Agente** da interface web.
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| `guardrails.py` | Verificações determinísticas de entrada (tamanho, dado de saúde, mascaramento, injeção, escopo) e de saída (dado pessoal, chave, vazamento de instruções, tamanho); limitador de uso por minuto e por conversa |
+| `memoria.py` | Conversas em memória do processo, com expiração em 2 horas, máximo de 200 conversas e contexto dos últimos 6 turnos válidos |
+| `ferramentas.py` | `consultar_manual` (assistente de consulta), `analisar_ocorrencia` (pipeline v3, com revisão obrigatória para gravidade CRÍTICA) e `resumir_lote` |
+| `orquestrador.py` | Turno fixo: limite de uso → guard rails de entrada → roteador → uma ferramenta → guard rails de saída → registro |
+| `relatorio.py` | Relatório HTML auditável da conversa em `results/` |
+
+**Roteador.** Uma chamada à Responses API com JSON Schema estrito classifica a intenção (`CONSULTAR_MANUAL`, `ANALISAR_OCORRENCIA`, `RESUMIR_LOTE`, `CONVERSA`, `FORA_DE_ESCOPO`), reescreve perguntas de continuação e separa o relato a analisar. Histórico e mensagem são enviados como dados JSON, nunca como instruções. A decisão é conferida em código: contrato, reaplicação dos filtros à pergunta reescrita e exigência de que o relato conste da mensagem original. Sem chave ou com falha, usa-se roteamento local por padrões.
+
+**Limites deliberados.** Uma ferramenta por turno e nenhum laço autônomo; nenhuma ação externa; respostas fixas para conversa e fora de escopo. Assim, um turno faz no máximo três chamadas à API na consulta (roteador, filtro e resposta) ou o roteador mais as duas etapas do pipeline v3 na análise.
+
+**Interface.** Rotas `/agente`, `/agente/mensagem` (POST JSON da própria origem), `/agente/reiniciar` e `/agente/relatorio`. A sessão usa cookie `HttpOnly` e `SameSite=Strict`; a página monta todo texto vindo do agente com `textContent`.
+
+**Limitações.** A memória se perde ao reiniciar o servidor e não é compartilhada entre processos. Os limites de uso são por cookie: reiniciar a conversa cria nova sessão, e o limite global por minuto é a contenção de custo restante. O agente não tem benchmark próprio.
+

@@ -526,6 +526,17 @@ Correções aplicadas antes desta rodada:
 - Verificação: diagnóstico com estado `OK`; 144 testes locais sem API aprovados com `pytest` (37 da `main` e 107 desta branch). O Ruff não está instalado na `.venv` e o lint **não foi executado**. O executável e a imagem de contêiner não foram reconstruídos.
 - **Pendências de unificação**, registradas como propostas: um só cliente de API e uma só configuração, conforme a regra de centralizar modelo e acesso à API; um só módulo de minimização (`masking.py` e `privacidade.py`); avaliar se o pipeline deve usar o índice de 189 trechos, o que exigiria nova rodada completa.
 
+### 28/11/2026 — Agente conversacional na interface web
+
+**Origem:** solicitação do usuário nesta conversa: criar a tela do assistente como agente conversacional, com guard rails e a estrutura necessária. Relaciona-se a R2, R3 e R5 e a E1.
+
+- Novo pacote `src/extrator_ocorrencia/agente/` (guard rails, memória, ferramentas, orquestrador e relatório) e nova página **Agente** na interface. As ferramentas reaproveitam componentes existentes: o assistente de consulta, o pipeline v3 e o resumo do lote. Nenhuma regra do manual foi criada ou alterada.
+- O fluxo do turno, os guard rails e os limites deliberados estão descritos em `ARCHITECTURE.md` e no README.
+- **Validação real (28/11/2026):** seis turnos com a API: conversa, consulta sobre assalto à mão armada, pergunta de continuação reescrita corretamente pelo roteador, análise de relato pelo pipeline v3, injeção parafraseada bloqueada antes da API e pedido fora de escopo recusado. Custo estimado de US$ 0,0012 para roteador e consulta. Relatório local em `results/agente_20261128_175315.html`. Conferência no navegador: desktop, celular, tema escuro, restauração da conversa e ausência de erros no console.
+- **Defeitos encontrados e corrigidos na validação:** (1) a análise de um relato classificado como CRÍTICO não exigia revisão humana; agora toda ocorrência crítica é encaminhada para revisão, com o alerta `OCORRENCIA_CRITICA_EXIGE_REVISAO`; (2) o servidor caía quando o recarregamento automático do Flask era acionado, porque o CLI tratava o encerramento do recarregador como erro. O recarregamento foi desligado e o depurador interativo, que permite executar código no servidor, passou a exigir `FLASK_DEBUG=1`.
+- Verificação: 39 testes novos em `tests/test_agente.py` (guard rails, limitador, memória, roteamento, turno completo com cliente falso e rotas web); 183 testes locais sem API aprovados. Lint com Ruff não executado (ferramenta não instalada).
+- **Limitações:** não há benchmark do agente nem medição de taxas de acerto do roteador; a memória é volátil e local ao processo; os limites de uso dependem do cookie de sessão; os guard rails são heurísticos e não garantem proteção absoluta.
+
 ### Rastreabilidade de requisitos
 
 | Requisito | Estado | Evidência |

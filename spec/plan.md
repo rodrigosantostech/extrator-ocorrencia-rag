@@ -46,7 +46,7 @@ Todas as fases abaixo foram implementadas e testadas.
 
 ## Fase 9 — Testes e documentação ✅
 
-- 144 testes com pytest (mascaramento, segurança, RAG, validação, consolidação, pipeline, fixtures)
+- 183 testes com pytest (mascaramento, segurança, RAG, validação, consolidação, pipeline, fixtures)
 - Benchmark executado: 16 casos nas 3 versões
 - README, ARCHITECTURE.md, PROMPT_ARCHITECTURE.md atualizados
 - Containerfile e compose.yaml criados

@@ -3,12 +3,17 @@
 import json
 import os
 import re
+import secrets
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
-from flask import Flask, Response, render_template, request, jsonify, send_file
+from flask import Flask, Response, render_template, request, jsonify, send_file, session
 
 from .. import settings
+from ..agente import MemoriaConversas, responder
+from ..agente.guardrails import DESCRICOES, LIMITE_CARACTERES, LIMITE_TURNOS_POR_MINUTO, LIMITE_TURNOS_POR_SESSAO, LimitadorTaxa
+from ..agente.relatorio import gerar_relatorio_conversa
 from ..consolidation import consolidar_lote, calcular_score
 from ..fixtures import resposta_offline
 from ..masking import mascarar
@@ -21,6 +26,15 @@ app = Flask(
     template_folder=str(Path(__file__).parent / "templates"),
     static_folder=str(Path(__file__).parent / "static"),
 )
+
+# Chave efêmera por processo: as conversas do agente não sobrevivem a reinícios.
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Strict")
+
+LIMITE_GLOBAL_POR_MINUTO = 30
+_memoria_agente = MemoriaConversas()
+_limitador_agente = LimitadorTaxa()
+_limitador_global = LimitadorTaxa(por_minuto=LIMITE_GLOBAL_POR_MINUTO, por_sessao=10**9)
 
 _resultados_sessao: list[dict] = []
 _consolidado_sessao: dict | None = None
@@ -266,6 +280,67 @@ def relatorio():
     return send_file(caminho, mimetype="text/html")
 
 
+def _sessao_agente(nova: bool = False) -> str:
+    if nova or not session.get("agente"):
+        session["agente"] = secrets.token_urlsafe(18)
+    return session["agente"]
+
+
+def _requisicao_confiavel() -> bool:
+    """Aceita apenas JSON da própria origem (mitiga envio forjado por outros sites)."""
+    origem = request.headers.get("Origin")
+    return request.is_json and (origem is None or urlparse(origem).netloc == request.host)
+
+
+@app.route("/agente")
+def agente():
+    return render_template(
+        "agente.html",
+        turnos=_memoria_agente.turnos(_sessao_agente()),
+        guardrails=DESCRICOES,
+        limites={
+            "caracteres": LIMITE_CARACTERES,
+            "por_minuto": LIMITE_TURNOS_POR_MINUTO,
+            "por_sessao": LIMITE_TURNOS_POR_SESSAO,
+            "global": LIMITE_GLOBAL_POR_MINUTO,
+        },
+        total_lote=len(_resultados_sessao),
+    )
+
+
+@app.route("/agente/mensagem", methods=["POST"])
+def agente_mensagem():
+    if not _requisicao_confiavel():
+        return jsonify({"erro": "Requisição recusada."}), 403
+    dados = request.get_json(silent=True) or {}
+    texto = dados.get("texto")
+    if not isinstance(texto, str):
+        return jsonify({"erro": "Campo texto ausente."}), 400
+    if _limitador_global.registrar("global"):
+        return jsonify({"erro": "Limite global de uso atingido. Aguarde um minuto."}), 429
+    turno = responder(texto, _sessao_agente(), _memoria_agente, _limitador_agente, lote=_resultados_sessao)
+    return jsonify(turno)
+
+
+@app.route("/agente/reiniciar", methods=["POST"])
+def agente_reiniciar():
+    if not _requisicao_confiavel():
+        return jsonify({"erro": "Requisição recusada."}), 403
+    _memoria_agente.reiniciar(_sessao_agente())
+    _sessao_agente(nova=True)
+    return jsonify({"ok": True})
+
+
+@app.route("/agente/relatorio")
+def agente_relatorio():
+    turnos = _memoria_agente.turnos(_sessao_agente())
+    if not turnos:
+        return render_template("vazio.html", titulo="Nenhuma conversa para o relatório",
+                               texto="Converse com o agente antes de gerar o relatório da conversa."), 400
+    caminho = gerar_relatorio_conversa(turnos, settings.RESULTADOS)
+    return send_file(caminho, mimetype="text/html")
+
+
 @app.route("/api/status")
 def api_status():
     return jsonify({
@@ -277,7 +352,15 @@ def api_status():
 
 
 def run():
-    app.run(host="127.0.0.1", port=settings.FLASK_PORT, debug=True)
+    # Sem recarregamento automático: o reloader encerra o processo com SystemExit(3), que o
+    # CLI trata como erro. O depurador interativo só é ativado explicitamente (FLASK_DEBUG=1),
+    # pois permite executar código no servidor.
+    app.run(
+        host="127.0.0.1",
+        port=settings.FLASK_PORT,
+        debug=os.environ.get("FLASK_DEBUG") == "1",
+        use_reloader=False,
+    )
 
 
 if __name__ == "__main__":

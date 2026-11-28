@@ -8,7 +8,7 @@ O repositório reúne duas frentes desenvolvidas em paralelo pelo grupo e integr
 
 | Frente | Comandos | Finalidade |
 | --- | --- | --- |
-| Pipeline avaliado | `servidor`, `benchmark`, `juiz` | Interface web, lotes do WhatsApp, benchmark dos 16 casos e dos 71 complementares, com métricas medidas |
+| Pipeline avaliado | `servidor`, `benchmark`, `juiz` | Interface web, agente conversacional, lotes do WhatsApp, benchmark dos 16 casos e dos 71 complementares, com métricas medidas |
 | Assistente e extração unitária | `extrair`, `consultar`, `diagnostico`, executável | Consulta ao manual com fontes citadas, extração v1–v3 de uma mensagem e verificação da base documental por manifesto |
 
 As duas frentes compartilham o manual v2026.3, o contrato de saída e as regras deste repositório, mas usam índices RAG e clientes de API próprios (veja [Arquitetura](#arquitetura)).
@@ -101,7 +101,8 @@ A base é lida com quebras de linha LF, fixadas no `.gitattributes`, porque o ma
 
 - **Pipeline avaliado:** implementado e medido com `gpt-4o-mini` e temperatura 0.0. Os 16 casos foram executados em cinco rodadas preservadas, e os 71 complementares em uma rodada (veja [Métricas](#métricas-do-benchmark)).
 - **Assistente e extração unitária:** implementados com a Responses API e `gpt-6-luna` por padrão. Duas consultas sintéticas foram conferidas em 23/11/2026; não há benchmark desta frente.
-- **Testes:** 144 testes locais sem API passam com `pytest`, cobrindo as duas frentes.
+- **Agente conversacional:** implementado na interface web, reaproveitando as duas frentes como ferramentas. Validado em 28/11/2026 com seis turnos reais e testes locais; não há benchmark do agente.
+- **Testes:** 183 testes locais sem API passam com `pytest`, cobrindo as duas frentes e o agente.
 
 As metas acadêmicas só podem ser avaliadas pelas métricas medidas do pipeline; os testes locais não as comprovam. Percentuais e status declarados no documento Word de referência continuam sem comprovação neste repositório.
 
@@ -128,6 +129,8 @@ Copie `.env.example` para `.env` e preencha `OPENAI_API_KEY` somente na cópia l
 | `OPENAI_MODEL_PIPELINE` | Interface web, benchmark e juiz | `gpt-4o-mini` |
 | `OPENAI_TEMPERATURE` | Interface web, benchmark e juiz | `0.0` |
 | `FLASK_PORT` | Interface web | `5000` |
+| `FLASK_DEBUG` | Ativa o depurador do Flask (`1`); nunca em demonstração | desativado |
+| `FLASK_SECRET_KEY` | Assina o cookie de sessão do agente | gerada a cada início |
 
 Os modelos são separados porque os dois clientes usam parâmetros diferentes: o `extrair` e o `consultar` enviam parâmetros de raciocínio que o `gpt-4o-mini` não aceita, e as métricas do pipeline foram medidas com `gpt-4o-mini`. Não há troca automática de modelo.
 
@@ -142,12 +145,38 @@ Os modelos são separados porque os dois clientes usam parâmetros diferentes: o
 Acesse `http://localhost:5000`:
 
 - **Início:** envio de arquivo (`.txt` exportado do WhatsApp ou `.jsonl`), texto colado (uma mensagem ou um lote), exemplos sintéticos e progresso por mensagem.
+- **Agente:** conversa com o agente operacional (veja a seção seguinte).
 - **Painel:** indicadores, gráficos de gravidade, destino, loja, trechos RAG e custo por versão, com filtros, busca e ordenação.
 - **Comparação:** v1, v2 e v3 lado a lado, com divergências destacadas.
 - **Detalhe:** etapas do v3 (mascaramento, filtro 3A, RAG, extração, validação e destino) e saídas brutas.
 - **Relatório HTML:** gerado em `results/` a partir do lote em memória.
 
 As páginas mostram o texto já mascarado. O lote fica somente na memória do servidor. Sem chave, a interface opera em modo offline, com respostas simuladas identificadas.
+
+### Agente operacional (conversa)
+
+Na interface web, a página **Agente** (`http://localhost:5000/agente`) oferece uma conversa com memória curta. A cada mensagem, o agente decide a intenção e usa no máximo uma ferramenta:
+
+| Ferramenta | Quando é usada | Componente reaproveitado |
+| --- | --- | --- |
+| `consultar_manual` | Perguntas sobre regras, gravidade, ações, prazos, lojas e privacidade | Assistente de consulta (189 trechos, filtro de segurança e citação literal conferida) |
+| `analisar_ocorrencia` | Relato de incidente ou pedido para classificá-lo | Pipeline v3 avaliado no benchmark |
+| `resumir_lote` | Perguntas sobre o lote processado na página Início | Resultados do lote em memória, sem API |
+
+Cumprimentos e pedidos fora de escopo recebem respostas fixas, sem geração pelo modelo. Perguntas de continuação, como "e o prazo?", são reescritas pelo roteador com base no histórico.
+
+Guard rails aplicados em cada turno:
+
+- **Uso:** até 8 mensagens por minuto e 60 por conversa, e até 30 por minuto no servidor.
+- **Entrada:** limite de 2.000 caracteres; retenção de dado pessoal de saúde sem envio à API; mascaramento de CPF, telefone, e-mail, CEP, nomes de cliente e chaves; bloqueio de injeção por dois conjuntos de padrões; bloqueio de pedidos fora de escopo.
+- **Roteamento:** histórico enviado como dado delimitado e somente com turnos válidos e mascarados; decisão conferida contra o contrato JSON; a pergunta reescrita passa de novo pelos filtros; o relato a analisar precisa constar da mensagem original; sem chave ou com falha, roteamento local determinístico.
+- **Ferramentas:** uma por turno, sem laços autônomos e sem acionar pessoas ou sistemas externos. A consulta mantém o filtro de segurança do modelo e a conferência literal das citações; a análise mantém o filtro 3A e a validação do pipeline.
+- **Saída:** retenção de respostas com dado pessoal, chave da API ou trechos das instruções internas; truncamento de respostas longas; revisão humana obrigatória para orientação crítica, ocorrência crítica e fontes com propostas pendentes.
+- **Sessão:** cookie `HttpOnly` e `SameSite=Strict`; envio aceito apenas em JSON da própria origem; memória somente no servidor, com expiração em 2 horas.
+
+Cada resposta exibe o estado, a ferramenta, as fontes citadas, os trechos recuperados, os guard rails acionados e a auditoria do turno (roteamento, chamadas, tokens, custo estimado e latência). **Relatório da conversa** gera o HTML auditável em `results/agente_*.html`. Sem chave da API, o agente apenas recupera trechos do manual e não simula análises.
+
+O agente usa `OPENAI_MODEL` no roteador e na consulta e `OPENAI_MODEL_PIPELINE` na análise de ocorrência. Ele não tem benchmark próprio: a validação de 28/11/2026 cobriu seis turnos reais e 39 testes locais, sem medir taxas de acerto.
 
 ### Benchmark e juiz
 
@@ -261,13 +290,14 @@ Entrada ──► Minimização ──► Filtro ──► RAG 189 trechos (mani
 | `src/extrator_ocorrencia/validation.py` | Validação de JSON, loja, gravidade, citação literal e coerência |
 | `src/extrator_ocorrencia/consolidation.py` | Consolidação de lote por loja, prioridade e período |
 | `src/extrator_ocorrencia/benchmark.py`, `juiz.py` e `report.py` | Benchmark, juiz e relatório HTML do pipeline |
+| `src/extrator_ocorrencia/agente/` | Agente conversacional: guard rails, memória, ferramentas, orquestrador e relatório |
 | `src/extrator_ocorrencia/web/` | Interface Flask (templates, estilos e scripts) |
 | `src/extrator_ocorrencia/fixtures.py` | Respostas simuladas do modo offline |
 | `src/extrator_ocorrencia/config.py` e `api.py` | Configuração e cliente (Responses API) do assistente |
 | `src/extrator_ocorrencia/base.py` e `rag.py` | Manifesto, integridade e índice dos 189 trechos |
 | `src/extrator_ocorrencia/extracao.py` e `assistente.py` | Extração unitária v1–v3 e consulta em duas etapas |
 | `src/extrator_ocorrencia/privacidade.py` e `relatorio.py` | Minimização, filtros e relatórios HTML/JSON do assistente |
-| `tests/` | 144 testes locais sem API (`pytest`; os do assistente também rodam com `unittest`) |
+| `tests/` | 183 testes locais sem API (`pytest`; os do assistente também rodam com `unittest`) |
 | `data/documents/manual_v2026_3/` | Base documental com manifesto |
 | `data/datasets/` | 16 casos do benchmark e 71 complementares |
 | `data/examples/` | Perguntas sintéticas de consulta |

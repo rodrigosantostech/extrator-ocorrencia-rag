@@ -11,6 +11,6 @@
 | Modo offline | Implementado como fallback automático | 25/11/2026 |
 | RAG | TF-IDF com scikit-learn, top-3 trechos | 25/11/2026 |
 | Container runtime | Podman (usuário usa localmente) | 26/11/2026 |
-| Testes | pytest com 144 testes sem API | 26/11/2026 |
+| Testes | pytest com 183 testes sem API | 26/11/2026 |
 | Normalização de loja | Remover sufixos como "(SP)" antes da validação | 25/11/2026 |
 | Prompt v2 | Chaves simples no template (não f-string) | 25/11/2026 |

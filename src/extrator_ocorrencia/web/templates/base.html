@@ -51,6 +51,7 @@
                 <a href="/" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>{{ icone('inicio') }}<span>Início</span></a>
                 <a href="/dashboard" {% if request.endpoint in ('dashboard', 'detalhe') %}aria-current="page"{% endif %}>{{ icone('painel') }}<span>Painel</span>{% if total_resultados %}<span class="contador">{{ total_resultados }}</span>{% endif %}</a>
                 <a href="/comparacao" {% if request.endpoint == 'comparacao' %}aria-current="page"{% endif %}>{{ icone('comparar') }}<span>Comparação</span></a>
+                <a href="/agente" {% if request.endpoint == 'agente' %}aria-current="page"{% endif %}>{{ icone('mensagem') }}<span>Agente</span></a>
                 <a href="/relatorio" target="_blank" rel="noopener">{{ icone('relatorio') }}<span>Relatório HTML</span></a>
             </nav>
             <div class="lateral-rodape">

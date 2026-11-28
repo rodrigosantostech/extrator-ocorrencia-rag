@@ -1,0 +1,22 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    ports:
+      - "${FLASK_PORT:-5000}:5000"
+    env_file:
+      - .env
+    volumes:
+      - ./results:/app/results
+    restart: unless-stopped
+
+  test:
+    build:
+      context: .
+      dockerfile: Containerfile
+    command: python -m pytest tests/ -v --tb=short
+    env_file:
+      - .env
+    profiles:
+      - test

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Detalhe — {{ resultado.mensagem_id }}{% endblock %}
+{% set rotulos_destino = {'EXTRAIDO': 'Extraído', 'REVISAO_NECESSARIA': 'Revisão necessária', 'BLOQUEADO': 'Bloqueado', 'SEM_OCORRENCIA': 'Sem ocorrência', 'ERRO_TECNICO': 'Erro técnico'} %}
+{% block content %}
+{% set r = resultado %}
+{% set v3 = r.v3 %}
+{% set dados = v3.json_extraido or {} %}
+{% set bloqueado = v3.status == 'BLOQUEADO' %}
+{% set erro = r.destino == 'ERRO_TECNICO' %}
+<header class="cabecalho">
+    <div>
+        <p class="sobretitulo">Mensagem {{ posicao }} de {{ total_resultados }}</p>
+        <h1>{{ r.mensagem_id }}</h1>
+        <div class="meta-execucao">
+            <span class="selo d-{{ r.destino|lower }}">{{ rotulos_destino.get(r.destino, r.destino) }}</span>
+            {% if dados.gravidade %}<span class="selo g-{{ dados.gravidade|lower|replace('í', 'i') }}">{{ dados.gravidade }}</span>{% endif %}
+            {% if ocorrencia.score is defined %}<span class="etiqueta">Prioridade <b>{{ ocorrencia.score }}</b></span>{% endif %}
+            {% if ocorrencia.vinculo %}<span class="etiqueta">Vínculo {{ 'explícito' if ocorrencia.vinculo == 'explicito' else 'candidato' }} com <b>{{ ocorrencia.vinculo_ref }}</b></span>{% endif %}
+        </div>
+    </div>
+    <div class="acoes"><a class="btn" href="/dashboard#ocorrencias">Voltar ao painel</a></div>
+</header>
+
+<section class="card">
+    <blockquote class="citacao"><small>{{ r.remetente or 'Remetente não informado' }} · {{ r.data_hora or 'sem data' }} · texto após mascaramento</small>{{ r.texto_mascarado }}</blockquote>
+</section>
+
+<section class="card">
+    <div class="card-cab"><h2>Etapas do pipeline v3</h2><span class="card-sub">estado técnico, gravidade e revisão são independentes</span></div>
+    <div class="trilha">
+        <div class="passo">
+            <span class="passo-num">1</span>
+            <div class="passo-corpo">
+                <h3>Mascaramento</h3>
+                {% if v3.mascaramento %}
+                <p>{{ v3.mascaramento|length }} substituição(ões) antes do envio ao modelo:</p>
+                <div class="medidas">{% for s in v3.mascaramento %}<span class="etiqueta"><b>{{ s.tipo }}</b></span>{% endfor %}</div>
+                {% else %}<p>Nenhum padrão de dado pessoal detectado (CPF, telefone, e-mail ou CEP).</p>{% endif %}
+            </div>
+        </div>
+        <div class="passo {{ 'parado' if bloqueado }}">
+            <span class="passo-num">2</span>
+            <div class="passo-corpo">
+                <h3>3A · Filtro de segurança</h3>
+                {% if bloqueado %}
+                <div class="aviso aviso-bloqueio"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span><strong>Mensagem bloqueada.</strong> {{ v3.motivo }}</span></div>
+                {% elif erro %}<p>Etapa não concluída por erro técnico.</p>
+                {% else %}<div class="aviso aviso-ok"><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span>Liberada pelo filtro local (regex) e pelo filtro do modelo.</span></div>{% endif %}
+                {% if v3.resposta_3a %}<p>Resposta do filtro do modelo: <code>{{ v3.resposta_3a }}</code></p>{% endif %}
+            </div>
+        </div>
+        <div class="passo {{ 'pulado' if bloqueado or erro }}">
+            <span class="passo-num">3</span>
+            <div class="passo-corpo">
+                <h3>Recuperação no manual (RAG)</h3>
+                {% if v3.trechos_rag %}
+                <p>Trechos enviados ao modelo, por similaridade TF-IDF (fonte: {{ manual_nome }}):</p>
+                <div class="grafico">
+                    {% set maior = v3.trechos_rag|map(attribute='score')|max %}
+                    {% for t in v3.trechos_rag %}
+                    <div class="barra-linha" data-dica="{{ t.id }} — {{ t.titulo }}: pontuação {{ '%.4f'|format(t.score) }}">
+                        <span class="barra-rotulo" title="{{ t.titulo }}"><b>{{ t.id }}</b> {{ t.titulo }}</span>
+                        <span class="barra-trilho"><span class="barra-fill" style="width: {{ (t.score / maior * 100)|round(1) if maior else 0 }}%"></span></span>
+                        <span class="barra-valor">{{ '%.3f'|format(t.score) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}<p>{{ 'Não executada: a mensagem foi interrompida antes da recuperação.' if bloqueado or erro else 'Nenhum trecho registrado.' }}</p>{% endif %}
+            </div>
+        </div>
+        <div class="passo {{ 'pulado' if bloqueado or erro }}">
+            <span class="passo-num">4</span>
+            <div class="passo-corpo">
+                <h3>3B · Extração estruturada</h3>
+                {% if dados %}
+                <dl class="campos">
+                    {% for campo in ['loja', 'tipo_ocorrencia', 'gravidade', 'responsavel_contato'] %}
+                    <div class="campo"><dt>{{ campo }}</dt><dd>{{ dados.get(campo, '—') }}</dd></div>
+                    {% endfor %}
+                    <div class="campo campo-largo"><dt>acao_necessaria</dt><dd>{{ dados.get('acao_necessaria', '—') }}</dd></div>
+                    <div class="campo campo-largo"><dt>regra_consultada</dt><dd>{{ dados.get('regra_consultada', '—') }}</dd></div>
+                </dl>
+                {% else %}<p>Sem extração para esta mensagem.</p>{% endif %}
+            </div>
+        </div>
+        <div class="passo {{ 'pulado' if bloqueado }}">
+            <span class="passo-num">5</span>
+            <div class="passo-corpo">
+                <h3>Validação em código</h3>
+                {% if bloqueado %}<p>Não aplicável: bloqueio não contém campos de ocorrência.</p>
+                {% else %}
+                {% if r.validacao_v3.erros %}<div class="aviso aviso-bloqueio"><span><strong>Erros:</strong> {{ r.validacao_v3.erros|join('; ') }}</span></div>{% endif %}
+                {% if r.validacao_v3.alertas %}<div class="aviso aviso-alerta"><svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg><span><strong>Alertas:</strong> {{ r.validacao_v3.alertas|join('; ') }}</span></div>{% endif %}
+                {% set cit = r.validacao_v3.citacao %}
+                {% if cit %}
+                <p>Citação em <code>regra_consultada</code>:
+                    {% if cit.tipo == 'LITERAL' %}trecho literal do bloco <b>{{ cit.bloco }}</b>{% if cit.recuperado %}, presente no contexto recuperado{% elif cit.recuperado is false %}, que <b>não</b> estava no contexto recuperado{% endif %}.
+                    {% elif cit.tipo == 'REFERENCIA_BLOCO' %}apenas referência ao bloco <b>{{ cit.bloco }}</b>, sem trecho literal.
+                    {% elif cit.tipo == 'NAO_ENCONTRADA' %}texto não encontrado no manual.
+                    {% else %}ausente ou muito curta.{% endif %}
+                    {% if cit.coerente is true %}O trecho trata de gravidade <b>{{ cit.gravidade_citada }}</b>, a mesma atribuída.
+                    {% elif cit.coerente is false %}O trecho trata de gravidade <b>{{ cit.gravidade_citada }}</b>, diferente da atribuída (<b>{{ dados.gravidade }}</b>).
+                    {% elif cit.tipo == 'LITERAL' %}O trecho não declara gravidade; a coerência não é verificável.{% endif %}
+                </p>
+                {% endif %}
+                {% if r.validacao_v3.valido and not r.validacao_v3.alertas %}<div class="aviso aviso-ok"><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg><span>Campos obrigatórios, gravidade, loja e citação conferidos sem alertas.</span></div>{% endif %}
+                {% endif %}
+            </div>
+        </div>
+        <div class="passo">
+            <span class="passo-num">6</span>
+            <div class="passo-corpo">
+                <h3>Destino</h3>
+                <p><span class="selo d-{{ r.destino|lower }}">{{ rotulos_destino.get(r.destino, r.destino) }}</span></p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-cab"><h2>Saídas brutas por versão</h2><span class="card-sub">modelo {{ r.v3.modelo }}</span></div>
+    <div class="abas" role="tablist" aria-label="Versões">
+        {% for v in ['v1', 'v2', 'v3'] %}
+        <button type="button" role="tab" id="aba-{{ v }}" aria-controls="painel-{{ v }}" aria-selected="{{ 'true' if v == 'v3' else 'false' }}">{{ v }}</button>
+        {% endfor %}
+    </div>
+    {% for v in ['v1', 'v2', 'v3'] %}
+    {% set e = r[v] %}
+    <div role="tabpanel" id="painel-{{ v }}" aria-labelledby="aba-{{ v }}" class="{{ '' if v == 'v3' else 'hidden' }}">
+        <pre>{{ e.resposta_bruta if e.resposta_bruta else 'Sem resposta de extração (mensagem bloqueada na etapa 3A).' }}</pre>
+        <div class="medidas" style="margin-top:.6rem"><span class="etiqueta">Latência <b>{{ '%.0f'|format(e.latencia_ms) }} ms</b></span><span class="etiqueta">Tokens <b>{{ e.tokens_input }}</b> entrada · <b>{{ e.tokens_output }}</b> saída</span></div>
+    </div>
+    {% endfor %}
+</section>
+
+<nav class="paginacao" aria-label="Navegação entre mensagens">
+    {% if anterior %}<a class="btn" href="/detalhe/{{ anterior }}">← {{ anterior }}</a>{% else %}<span></span>{% endif %}
+    {% if proximo %}<a class="btn" href="/detalhe/{{ proximo }}">{{ proximo }} →</a>{% endif %}
+</nav>
+{% endblock %}

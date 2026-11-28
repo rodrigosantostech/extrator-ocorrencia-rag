@@ -21,3 +21,5 @@ htmlcov/
 # Relatórios HTML locais; um único exemplo pode ser versionado.
 *.[hH][tT][mM][lL]
 !/docs/examples/resultado_exemplo.html
+# Templates Jinja da interface são código-fonte, não relatórios.
+!/src/extrator_ocorrencia/web/templates/*.html

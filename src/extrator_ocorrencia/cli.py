@@ -1,4 +1,8 @@
-"""CLI da Rede Saúde Viva; sem argumentos, executa o fluxo simples do executável."""
+"""CLI da Rede Saúde Viva; sem argumentos, executa o fluxo simples do executável.
+
+Benchmark e juiz têm entradas próprias: `python -m extrator_ocorrencia.benchmark` e
+`python -m extrator_ocorrencia.juiz`.
+"""
 
 import argparse
 import json
@@ -115,6 +119,14 @@ def criar_parser() -> Parser:
         help="Recuperar trechos sem credencial nem API.",
     )
     _adicionar_opcoes_api(consultar)
+
+    servidor = comandos.add_parser(
+        "servidor", help="Iniciar a interface web local (Flask) do pipeline v1/v2/v3."
+    )
+    servidor.add_argument("--raiz", type=Path, default=None, help="Raiz do repositório.")
+    servidor.add_argument(
+        "--porta", type=int, default=None, help="Porta do servidor (padrão: 5000)."
+    )
     return parser
 
 
@@ -158,11 +170,32 @@ def _executar_extracao(cfg: Configuracao, mensagem: str) -> tuple[dict, int]:
     return resultado, 1 if resultado["status"] == "ERRO_TECNICO" else 0
 
 
+def _executar_servidor(porta: int | None) -> dict[str, object]:
+    from . import settings
+    from .web.app import run
+
+    if porta is not None:
+        if not 0 < porta < 65536:
+            raise ValueError("Porta inválida.")
+        settings.FLASK_PORT = porta
+    try:
+        run()
+    except KeyboardInterrupt:
+        pass
+    return {
+        "status": "ENCERRADO",
+        "motivo": "Servidor web local encerrado; os resultados processados ficam na interface e em results/.",
+        "porta": settings.FLASK_PORT,
+    }
+
+
 def _executar_comando(args: argparse.Namespace) -> tuple[Configuracao, dict, int]:
     cfg = Configuracao.carregar(args.raiz)
     if args.comando == "diagnostico":
         resultado = diagnosticar(cfg)
         return cfg, resultado, 0 if resultado["status"] == "OK" else 1
+    if args.comando == "servidor":
+        return cfg, _executar_servidor(args.porta), 0
     if args.comando == "extrair":
         mensagem = _ler_entrada(args.mensagem, args.arquivo)
         cfg = _configuracao_api(args, com_api=True)

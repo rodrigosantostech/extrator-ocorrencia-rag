@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<section class="card vazio">
+    <svg class="icone" aria-hidden="true"><use href="#i-vazio"/></svg>
+    <h2>{{ titulo }}</h2>
+    <p>{{ texto }}</p>
+    <a class="btn btn-primario" href="/">Processar mensagens</a>
+</section>
+{% endblock %}

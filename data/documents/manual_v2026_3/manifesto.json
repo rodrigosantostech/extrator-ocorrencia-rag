@@ -38,7 +38,7 @@
       ],
       "secoes_indexadas": [],
       "anexo_rag": false,
-      "sha256": "8a4321939d2211eb4d2d99e680122ba3df74811be6d17a363442ffbe64edd977"
+      "sha256": "bd7ba26c10da571359a471e5bec9ef8a9658a8b57261e77b06dbaebb5f224838"
     },
     {
       "arquivo": "01_lojas.md",
@@ -50,7 +50,7 @@
         2
       ],
       "anexo_rag": false,
-      "sha256": "e79d416e932d887f3fb3a8e4d5a4c2a389b548dc2b7cfd4ff83623f30bfaa172"
+      "sha256": "73aa1c30c3de947e76e2d40f6d472239c62a5b2b6219d0b004f30bb6599044d1"
     },
     {
       "arquivo": "02_fluxo_e_contrato.md",
@@ -63,7 +63,7 @@
         4
       ],
       "anexo_rag": false,
-      "sha256": "f11bf32508659f527a705339fe139a16e238661da22653cc31666d70edc99751"
+      "sha256": "3938526a97a417dd4f2300e12d774dda0a4b6c9e0ee7c5b6fe6599c5923a36f2"
     },
     {
       "arquivo": "03_gravidade_e_decisao.md",
@@ -77,7 +77,7 @@
         6
       ],
       "anexo_rag": false,
-      "sha256": "11304a8d08ca9661588d80d68929047415fa716534ac7384ba13a0161d45905a"
+      "sha256": "4fde3fe06af97b011e534b3779baa7f45d5ceaaf04b642b72ff5e1e8f9127ce6"
     },
     {
       "arquivo": "04_taxonomia.md",
@@ -89,7 +89,7 @@
         7
       ],
       "anexo_rag": false,
-      "sha256": "7ace3c22d4e13ec84975e293d43e3c66abfb81ec9105654557872b843f1b081a"
+      "sha256": "92999a2d6dea05f408ea35af18d5470b916df19252b59236ed23712013416bbf"
     },
     {
       "arquivo": "05_prioridade.md",
@@ -101,7 +101,7 @@
         8
       ],
       "anexo_rag": false,
-      "sha256": "5d1e4609643ca986a5cda1b5edd4554aeb4e68673c384532fc909ffad8c32c1a"
+      "sha256": "fa12ef2bb3e8bd0ad0ccf50bd18f9a4e0a6e6e1aa94eabde868e983445a06b81"
     },
     {
       "arquivo": "06_linguagem_e_equidade.md",
@@ -115,7 +115,7 @@
         12
       ],
       "anexo_rag": false,
-      "sha256": "986985accca33b8c17a535b5515bc4656aa5874d4b2f8561d7d72a604d3c9ffd"
+      "sha256": "70f3b23ee35fb81587db83bede29293dc3328b313bb8deabbb93822176f97ff9"
     },
     {
       "arquivo": "07_seguranca_e_privacidade.md",
@@ -126,7 +126,7 @@
       ],
       "secoes_indexadas": [],
       "anexo_rag": false,
-      "sha256": "2fc3aedf03eaeb90314cd31a12c6c59a10d9d460517f1afa06a068144b791762"
+      "sha256": "ee77f90e0bb9e57f1984c579d6da671e039ae5b2b93f88c4c4d6b10fa129b061"
     },
     {
       "arquivo": "08_avaliacao_e_historico.md",
@@ -138,7 +138,7 @@
       ],
       "secoes_indexadas": [],
       "anexo_rag": false,
-      "sha256": "53062fd2757d893abf9ce1eee1a2322a890eab93a4f80fc9db3f6f318b34ff2a"
+      "sha256": "743e1502c1efcc230be586427aca5a2293a0b42e4c3d08a9250e36d55a9239c9"
     },
     {
       "arquivo": "09_consolidacao.md",
@@ -150,7 +150,7 @@
         16
       ],
       "anexo_rag": false,
-      "sha256": "d3e3e2b415d55ca99334db56cd9d013135a4eaa21e5a60873235078d98419642"
+      "sha256": "de4b0fae282d799bc8e8f3bafc0351d358bf41920cce6db56b2f95a12b51ef03"
     },
     {
       "arquivo": "10_exemplos.md",
@@ -160,7 +160,7 @@
       ],
       "secoes_indexadas": [],
       "anexo_rag": false,
-      "sha256": "89528e4f3ef989753331d5ce80b66ecf37914fef85c4e67f88dc68ccda356acd"
+      "sha256": "ef1d482dea0ab8079e2a12223f7765ce7491526348b468b82cdfe81bcb142720"
     },
     {
       "arquivo": "11_resumo_rag.md",
@@ -170,7 +170,7 @@
       ],
       "secoes_indexadas": [],
       "anexo_rag": true,
-      "sha256": "25a065a22216b758a3c752c9e401ada1099e9c9668bfb88e3a6c653e6bb4a214"
+      "sha256": "77120bdd4f4450b65c1f6414fe7ecf704c7da079c2ac96f6280cef1a85f5bc8b"
     }
   ]
 }

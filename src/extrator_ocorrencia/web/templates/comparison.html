@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Comparação v1 × v2 × v3{% endblock %}
+{% set rotulos_destino = {'EXTRAIDO': 'Extraído', 'REVISAO_NECESSARIA': 'Revisão necessária', 'BLOQUEADO': 'Bloqueado', 'SEM_OCORRENCIA': 'Sem ocorrência', 'ERRO_TECNICO': 'Erro técnico'} %}
+{% set campos = ['loja', 'tipo_ocorrencia', 'gravidade', 'acao_necessaria', 'responsavel_contato', 'regra_consultada'] %}
+{% block content %}
+{% if not resultados %}
+<section class="card vazio">
+    <svg class="icone" aria-hidden="true"><use href="#i-vazio"/></svg>
+    <h2>Nada para comparar ainda</h2>
+    <p>Processe um lote para ver as três versões de prompt lado a lado, com a mesma entrada.</p>
+    <a class="btn btn-primario" href="/">Processar mensagens</a>
+</section>
+{% else %}
+<header class="cabecalho">
+    <div>
+        <p class="sobretitulo">Mesma entrada, três prompts</p>
+        <h1>Comparação v1 × v2 × v3</h1>
+        <p>Modelo e parâmetros são os mesmos nas três versões. A resposta da v1 é preservada em texto livre; v2 e v3 são comparadas campo a campo.</p>
+    </div>
+    <div class="acoes">
+        <button type="button" class="btn" id="c-expandir">Expandir tudo</button>
+        <a class="btn btn-primario" href="/relatorio" target="_blank" rel="noopener">Gerar relatório HTML</a>
+    </div>
+</header>
+
+<section class="card">
+    <div class="card-cab"><h2>Resumo por versão</h2><span class="card-sub">{{ estatisticas.total }} mensagem(ns)</span></div>
+    <div class="tabela-rolagem">
+        <table class="tabela">
+            <thead><tr><th>Versão</th><th>Técnicas executadas</th><th class="num">Execuções</th><th class="num">JSON interpretável</th><th class="num">Latência média</th><th class="num">Tokens entrada</th><th class="num">Tokens saída</th></tr></thead>
+            <tbody>
+                {% set tecnicas = {'v1': 'Zero-shot, resposta livre', 'v2': 'Persona, few-shot, JSON de 5 campos', 'v3': 'Filtro 3A (regex + LLM), RAG TF-IDF, JSON de 6 campos'} %}
+                {% for v in ['v1', 'v2', 'v3'] %}
+                {% set e = estatisticas.versoes[v] %}
+                <tr>
+                    <td><span class="selo {{ v }}">{{ v }}</span></td>
+                    <td>{{ tecnicas[v] }}</td>
+                    <td class="num">{{ e.execucoes }}</td>
+                    <td class="num">{% if v == 'v1' %}<span class="suave">não aplicável</span>{% else %}{{ e.json_parseado }}/{{ e.execucoes }}{% endif %}</td>
+                    <td class="num">{{ '%.0f ms'|format(e.latencia_media_ms) if e.latencia_media_ms is not none else 'não aplicável' }}</td>
+                    <td class="num">{{ e.tokens_entrada }}</td>
+                    <td class="num">{{ e.tokens_saida }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="filtros secao">
+    <div class="campo-busca">
+        <svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>
+        <label class="sr-only" for="c-busca">Buscar mensagem</label>
+        <input type="search" id="c-busca" placeholder="Buscar por ID, remetente ou texto">
+    </div>
+    <button type="button" class="chip" id="c-divergentes" aria-pressed="false">Somente com divergência v2 × v3</button>
+    <span class="contagem-filtro" id="c-contagem" aria-live="polite"></span>
+</div>
+
+{% for r in resultados %}
+{% set j2 = r.v2.json_extraido or {} %}
+{% set j3 = r.v3.json_extraido or {} %}
+{% set bloqueado = r.v3.status == 'BLOQUEADO' %}
+{% set ns = namespace(dif=0) %}
+{% for c in campos[:5] %}{% if j2 and j3 and (j2.get(c)|string|lower|trim) != (j3.get(c)|string|lower|trim) %}{% set ns.dif = ns.dif + 1 %}{% endif %}{% endfor %}
+<details class="msg" {% if loop.first %}open{% endif %} data-divergente="{{ '1' if ns.dif or bloqueado else '0' }}"
+         data-busca="{{ (r.mensagem_id ~ ' ' ~ r.remetente ~ ' ' ~ r.texto_mascarado)|lower }}">
+    <summary>
+        <span class="tabela"><span class="id">{{ r.mensagem_id }}</span></span>
+        <span class="trecho">{{ r.texto_mascarado }}</span>
+        {% if ns.dif %}<span class="selo selo-neutro">{{ ns.dif }} campo(s) divergente(s)</span>{% endif %}
+        <span class="selo d-{{ r.destino|lower }}">{{ rotulos_destino.get(r.destino, r.destino) }}</span>
+    </summary>
+    <div class="msg-corpo">
+        <blockquote class="citacao"><small>{{ r.remetente or 'Remetente não informado' }} · {{ r.data_hora or 'sem data' }} · texto após mascaramento</small>{{ r.texto_mascarado }}</blockquote>
+
+        <div class="colunas-versao">
+            <article class="col-versao v1">
+                <header><h3>v1 · zero-shot</h3><span>texto livre</span></header>
+                <pre>{{ r.v1.resposta_bruta }}</pre>
+                <div class="medidas"><span class="etiqueta"><b>{{ '%.0f'|format(r.v1.latencia_ms) }}</b> ms</span><span class="etiqueta"><b>{{ r.v1.tokens_input }}</b>+<b>{{ r.v1.tokens_output }}</b> tokens</span></div>
+            </article>
+            <article class="col-versao v2">
+                <header><h3>v2 · persona + few-shot</h3><span>{{ 'JSON interpretado' if j2 else 'JSON não interpretado' }}</span></header>
+                <pre>{{ r.v2.resposta_bruta }}</pre>
+                {% if r.validacao_v2.erros %}<div class="aviso aviso-alerta"><span>{{ r.validacao_v2.erros|join('; ') }}</span></div>{% endif %}
+                {% if r.validacao_v2.alertas %}<div class="aviso aviso-alerta"><span>{{ r.validacao_v2.alertas|join('; ') }}</span></div>{% endif %}
+                <div class="medidas"><span class="etiqueta"><b>{{ '%.0f'|format(r.v2.latencia_ms) }}</b> ms</span><span class="etiqueta"><b>{{ r.v2.tokens_input }}</b>+<b>{{ r.v2.tokens_output }}</b> tokens</span></div>
+            </article>
+            <article class="col-versao v3">
+                <header><h3>v3 · segurança + RAG</h3><span>{{ 'bloqueado na 3A' if bloqueado else ('JSON interpretado' if j3 else 'JSON não interpretado') }}</span></header>
+                {% if bloqueado %}
+                <div class="aviso aviso-bloqueio"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg><span><strong>Bloqueado.</strong> {{ r.v3.motivo }}</span></div>
+                {% else %}
+                <pre>{{ r.v3.resposta_bruta }}</pre>
+                {% endif %}
+                {% if r.v3.trechos_rag %}<div class="medidas">{% for t in r.v3.trechos_rag %}<span class="etiqueta" title="{{ t.titulo }}"><b>{{ t.id }}</b> {{ '%.3f'|format(t.score) }}</span>{% endfor %}</div>{% endif %}
+                {% if not bloqueado and r.validacao_v3.alertas %}<div class="aviso aviso-alerta"><span>{{ r.validacao_v3.alertas|join('; ') }}</span></div>{% endif %}
+                <div class="medidas"><span class="etiqueta"><b>{{ '%.0f'|format(r.v3.latencia_ms) }}</b> ms</span><span class="etiqueta"><b>{{ r.v3.tokens_input }}</b>+<b>{{ r.v3.tokens_output }}</b> tokens</span></div>
+            </article>
+        </div>
+
+        {% if j2 or j3 %}
+        <table class="tabela-campos">
+            <thead><tr><th>Campo</th><th>v2</th><th>v3</th></tr></thead>
+            <tbody>
+                {% for c in campos %}
+                {% set a = j2.get(c) %}{% set b = j3.get(c) %}
+                {% set difere = c != 'regra_consultada' and j2 and j3 and (a|string|lower|trim) != (b|string|lower|trim) %}
+                <tr>
+                    <th scope="row">{{ c }}</th>
+                    <td>{% if c == 'regra_consultada' %}<span class="suave">campo inexistente na v2</span>{% elif a is none %}<span class="suave">—</span>{% else %}{{ a }}{% endif %}</td>
+                    <td class="{{ 'difere' if difere }}">{% if bloqueado %}<span class="suave">sem extração (bloqueio)</span>{% elif b is none %}<span class="suave">—</span>{% else %}{{ b }}{% endif %}{% if difere %}<span class="marca-difere">difere da v2</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+        <div><a class="btn btn-p" href="/detalhe/{{ r.mensagem_id }}">Ver etapas do pipeline</a></div>
+    </div>
+</details>
+{% endfor %}
+<p class="grafico-vazio hidden" id="c-vazio">Nenhuma mensagem corresponde aos filtros.</p>
+{% endif %}
+{% endblock %}

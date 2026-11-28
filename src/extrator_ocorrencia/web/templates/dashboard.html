@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Painel{% endblock %}
+{% set rotulos_destino = {'EXTRAIDO': 'Extraído', 'REVISAO_NECESSARIA': 'Revisão necessária', 'BLOQUEADO': 'Bloqueado', 'SEM_OCORRENCIA': 'Sem ocorrência', 'ERRO_TECNICO': 'Erro técnico'} %}
+{% block content %}
+{% if not consolidado %}
+<section class="card vazio">
+    <svg class="icone" aria-hidden="true"><use href="#i-vazio"/></svg>
+    <h2>Nenhum lote processado</h2>
+    <p>O painel mostra indicadores, gráficos e a fila de revisão do último lote processado nesta sessão.</p>
+    <a class="btn btn-primario" href="/">Processar mensagens</a>
+</section>
+{% else %}
+<header class="cabecalho">
+    <div>
+        <p class="sobretitulo">Consolidado do lote</p>
+        <h1>Painel de ocorrências</h1>
+        <div class="meta-execucao">
+            <span class="etiqueta">Processado em <b>{{ processado_em or 'indisponível' }}</b></span>
+            <span class="etiqueta">Modo <b>{{ 'offline (simulado)' if modo_offline else 'API' }}</b></span>
+            <span class="etiqueta">Modelo <b>{{ 'não aplicável' if modo_offline else modelo }}</b></span>
+            <span class="etiqueta">Classificação exibida <b>v3</b></span>
+        </div>
+    </div>
+    <div class="acoes">
+        <a class="btn" href="/comparacao">Comparar versões</a>
+        <a class="btn btn-primario" href="/relatorio" target="_blank" rel="noopener">Gerar relatório HTML</a>
+    </div>
+</header>
+
+<section class="kpis" aria-label="Indicadores do lote">
+    <div class="kpi"><span class="kpi-rotulo"><svg class="icone" aria-hidden="true"><use href="#i-mensagem"/></svg>Mensagens</span><span class="kpi-valor">{{ consolidado.total_mensagens }}</span><span class="kpi-nota">importadas neste lote</span></div>
+    <div class="kpi"><span class="kpi-rotulo"><svg class="icone" aria-hidden="true"><use href="#i-ok"/></svg>Extraídas</span><span class="kpi-valor">{{ consolidado.total_ocorrencias }}</span><span class="kpi-nota">ocorrências válidas no v3</span></div>
+    <div class="kpi"><span class="kpi-rotulo"><svg class="icone" aria-hidden="true"><use href="#i-pessoa"/></svg>Revisão necessária</span><span class="kpi-valor">{{ estatisticas.destinos.REVISAO_NECESSARIA }}</span><span class="kpi-nota">{{ consolidado.total_revisao }} vínculo(s) a conferir</span></div>
+    <div class="kpi"><span class="kpi-rotulo"><svg class="icone" aria-hidden="true"><use href="#i-escudo"/></svg>Bloqueios</span><span class="kpi-valor">{{ consolidado.total_bloqueios }}</span><span class="kpi-nota">barrados na etapa 3A</span></div>
+    <div class="kpi"><span class="kpi-rotulo"><svg class="icone" aria-hidden="true"><use href="#i-info"/></svg>Sem ocorrência</span><span class="kpi-valor">{{ consolidado.total_sem_ocorrencia }}</span><span class="kpi-nota">mensagens sem incidente</span></div>
+    <div class="kpi"><span class="kpi-rotulo"><svg class="icone" aria-hidden="true"><use href="#i-alerta"/></svg>Erros técnicos</span><span class="kpi-valor">{{ consolidado.total_erros }}</span><span class="kpi-nota">falhas tratadas</span></div>
+</section>
+
+<div class="grade grade-2 secao">
+    <section class="card">
+        <div class="card-cab"><h2>Gravidade das ocorrências</h2><span class="card-sub">clique para filtrar a tabela</span></div>
+        <div class="grafico" id="g-gravidade"></div>
+    </section>
+    <section class="card">
+        <div class="card-cab"><h2>Destino das mensagens</h2><span class="card-sub">{{ consolidado.total_mensagens }} mensagens</span></div>
+        <div id="g-destino"></div>
+    </section>
+    <section class="card">
+        <div class="card-cab"><h2>Ocorrências por loja</h2><span class="card-sub">empilhadas por gravidade</span></div>
+        <div class="grafico" id="g-loja"></div>
+        <div class="legenda" id="g-loja-legenda"></div>
+    </section>
+    <section class="card">
+        <div class="card-cab"><h2>Trechos do manual recuperados</h2><span class="card-sub">vezes em que o bloco entrou no contexto do v3</span></div>
+        <div class="grafico" id="g-rag"></div>
+    </section>
+</div>
+
+<section class="card secao">
+    <div class="card-cab"><h2>Custo e formato por versão</h2><span class="card-sub">mesmas mensagens em v1, v2 e v3</span></div>
+    <div class="mini-multiplos">
+        <div class="mini"><h3>Latência média (ms)</h3><div class="grafico" id="g-latencia"></div></div>
+        <div class="mini"><h3>Tokens de entrada (total)</h3><div class="grafico" id="g-tokens-in"></div></div>
+        <div class="mini"><h3>Respostas com JSON interpretável</h3><div class="grafico" id="g-json"></div></div>
+    </div>
+    <p class="card-sub" style="margin-top:.8rem">A v1 responde em texto livre por definição; ausência de JSON nela não é falha. Bloqueios do v3 não produzem JSON de extração.</p>
+</section>
+
+<section class="card secao" id="ocorrencias">
+    <div class="card-cab"><h2>Mensagens e ocorrências</h2></div>
+    <div class="filtros">
+        <div class="campo-busca">
+            <svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg>
+            <label class="sr-only" for="f-busca">Buscar</label>
+            <input type="search" id="f-busca" placeholder="Buscar por loja, tipo, remetente ou texto">
+        </div>
+        <div class="chips" role="group" aria-label="Filtrar por gravidade">
+            {% for g in ['CRÍTICO', 'ALTO', 'MODERADO', 'BAIXO'] %}
+            <button type="button" class="chip" data-filtro-gravidade="{{ g }}" aria-pressed="false">{{ g|capitalize }}</button>
+            {% endfor %}
+        </div>
+        <label class="sr-only" for="f-destino">Destino</label>
+        <select id="f-destino">
+            <option value="">Todos os destinos</option>
+            {% for d, rot in rotulos_destino.items() %}<option value="{{ d }}">{{ rot }}</option>{% endfor %}
+        </select>
+        <label class="sr-only" for="f-loja">Loja</label>
+        <select id="f-loja">
+            <option value="">Todas as lojas</option>
+            {% for loja in estatisticas.por_loja.keys()|sort %}<option value="{{ loja }}">{{ loja }}</option>{% endfor %}
+        </select>
+        <button type="button" class="btn btn-p btn-fantasma" id="f-limpar">Limpar filtros</button>
+        <span class="contagem-filtro" id="f-contagem" aria-live="polite"></span>
+    </div>
+    <div class="tabela-rolagem">
+        <table class="tabela" id="tabela-ocorrencias">
+            <thead>
+                <tr>
+                    <th data-ordem="texto"><button type="button">ID</button></th>
+                    <th data-ordem="texto"><button type="button">Data/hora</button></th>
+                    <th data-ordem="texto"><button type="button">Remetente</button></th>
+                    <th data-ordem="texto"><button type="button">Loja</button></th>
+                    <th data-ordem="texto"><button type="button">Tipo</button></th>
+                    <th data-ordem="numero"><button type="button">Gravidade</button></th>
+                    <th data-ordem="texto"><button type="button">Destino</button></th>
+                    <th data-ordem="numero" class="num"><button type="button">Prioridade</button></th>
+                    <th>Vínculo</th>
+                    <th><span class="sr-only">Ações</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set ordem_g = {'CRÍTICO': 4, 'ALTO': 3, 'MODERADO': 2, 'BAIXO': 1} %}
+                {% for oc in consolidado.ocorrencias %}
+                {% set ext = oc.extracao or {} %}
+                {% set texto = resultados[loop.index0].texto_mascarado %}
+                <tr data-gravidade="{{ ext.gravidade or '' }}" data-destino="{{ oc.destino }}" data-loja="{{ ext.loja or '' }}"
+                    data-busca="{{ (oc.mensagem_id ~ ' ' ~ oc.remetente ~ ' ' ~ (ext.loja or '') ~ ' ' ~ (ext.tipo_ocorrencia or '') ~ ' ' ~ texto)|lower }}">
+                    <td class="id">{{ oc.mensagem_id }}</td>
+                    <td class="suave">{{ oc.data_hora or '—' }}</td>
+                    <td>{{ oc.remetente or '—' }}</td>
+                    <td>{{ ext.loja or '—' }}</td>
+                    <td title="{{ texto }}">{{ ext.tipo_ocorrencia or '—' }}</td>
+                    <td data-valor="{{ ordem_g.get(ext.gravidade, 0) }}">{% if ext.gravidade %}<span class="selo g-{{ ext.gravidade|lower|replace('í', 'i') }}">{{ ext.gravidade }}</span>{% else %}<span class="suave">—</span>{% endif %}</td>
+                    <td><span class="selo d-{{ oc.destino|lower }}">{{ rotulos_destino.get(oc.destino, oc.destino) }}</span></td>
+                    <td class="num" data-valor="{{ oc.score if oc.score is defined else -1 }}">{{ oc.score if oc.score is defined else '—' }}</td>
+                    <td class="suave">{% if oc.vinculo %}{{ 'Explícito' if oc.vinculo == 'explicito' else 'Candidato' }} → <span class="id">{{ oc.vinculo_ref }}</span>{% else %}—{% endif %}</td>
+                    <td><a class="btn btn-p" href="/detalhe/{{ oc.mensagem_id }}">Detalhe</a></td>
+                </tr>
+                {% endfor %}
+                <tr class="linha-vazia hidden" id="linha-vazia"><td colspan="10">Nenhuma mensagem corresponde aos filtros.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card secao">
+    <div class="card-cab"><h2>Fila de revisão humana — vínculos</h2><span class="card-sub">{{ consolidado.revisao_humana|length }} item(ns)</span></div>
+    {% if consolidado.revisao_humana %}
+    <div class="tabela-rolagem">
+        <table class="tabela">
+            <thead><tr><th>Mensagem</th><th>Motivo</th><th>Referência</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody>
+                {% for item in consolidado.revisao_humana %}
+                <tr>
+                    <td class="id">{{ item.mensagem_id }}</td>
+                    <td>{{ item.motivo }}</td>
+                    <td class="id">{{ item.referencia }}</td>
+                    <td><a class="btn btn-p" href="/detalhe/{{ item.mensagem_id }}">Abrir</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="grafico-vazio">Nenhum vínculo explícito ou candidato neste lote.</p>
+    {% endif %}
+</section>
+
+<script type="application/json" id="dados-painel">{{ estatisticas|tojson }}</script>
+{% endif %}
+{% endblock %}

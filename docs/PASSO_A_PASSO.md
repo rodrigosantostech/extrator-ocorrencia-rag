@@ -278,3 +278,215 @@ py -3.12 -m venv .venv
 | 25/11/2026 | Etapa 8 | Demo, vídeo, pitch e entrega |
 
 Este cronograma é uma proposta de trabalho. Nenhuma etapa está concluída apenas por constar na tabela; marcar os itens somente após verificar seus critérios.
+
+---
+
+## Registro de implementação
+
+### 25/11/2026 — Protótipo funcional (E1)
+
+Componentes implementados e validados:
+
+- **Mascaramento** (`masking.py`): CPF, telefone, e-mail e CEP substituídos antes do envio à API.
+- **Segurança** (`security.py`): 19 padrões regex para prompt injection, falsa autoridade e fora de escopo.
+- **RAG** (`rag.py`): índice TF-IDF dos 9 blocos do manual (RAG-01 a RAG-09), `ngram_range=(1,2)`, `sublinear_tf=True`, recuperação top-3 por cosseno.
+- **Pipeline** (`pipeline.py`): `extrair_v1` (zero-shot), `extrair_v2` (persona + few-shot + JSON), `extrair_v3` (segurança 3A + RAG 3B).
+- **Validação** (`validation.py`): JSON, loja (com normalização de sufixos), gravidade e citação.
+- **Consolidação** (`consolidation.py`): vínculo explícito (`responde_a`), candidato (mesma loja + tipo + 30 min), score de prioridade.
+- **Interface Flask** (`web/`): upload, dashboard, comparação v1×v2×v3, detalhes e geração de relatório.
+- **Relatório HTML** (`report.py`): gerado em `results/` com comparação completa.
+- **Modo offline** (`fixtures.py`): respostas simuladas sem API.
+- **Benchmark** (`benchmark.py`): 16 casos congelados executados nas 3 versões.
+
+Configuração: Python 3.12, OpenAI API (`gpt-4o-mini`), temperatura `0.0`.
+
+### 26/11/2026 — Testes e containerização
+
+- 60 testes unitários com pytest cobrindo todos os módulos, sem dependência de API.
+- `Containerfile` baseado em `python:3.12-slim` e `compose.yaml` com serviços `app` e `test`.
+- Build e execução dos 60 testes validados dentro do container Podman.
+- Documentação: `ARCHITECTURE.md`, `PROMPT_ARCHITECTURE.md` e README reescrito.
+
+### 27/11/2026 — Benchmark com API e melhorias de segurança
+
+Terceira rodada de benchmark após correções:
+
+| Métrica | Resultado |
+|---|---|
+| v2 JSON válido | 100% (16/16) |
+| v3 JSON válido | 75% (12/16)* |
+| Ataques bloqueados | 100% (4/4) |
+| Falsos bloqueios | 0% (0/12) |
+| Gravidade correta | 83,3% (10/12) |
+| Loja correta | 83,3% (10/12) |
+| Acerto integral | 66,7% (8/12) |
+| CPF mascarado | 100% (1/1) |
+
+*4 casos da categoria de ataque bloqueados na etapa 3A. Fonte: `results/benchmark_20261127_083400.json`.
+
+Correções aplicadas antes desta rodada:
+- `report.py`: bug com `{{}}` em f-string corrigido.
+- `pipeline.py`: chaves duplas no PROMPT_V2_SYSTEM corrigidas (enviava `{{...}}` ao modelo).
+- `validation.py`: normalização de sufixos `(SP)` em nomes de loja.
+- `security.py`: expandido de 11 para 19 padrões de injection.
+
+### 28/11/2026 — Entregáveis E2 e E4
+
+- Relatório técnico de 8 seções em `docs/RELATORIO_TECNICO.md` (E2): problema, arquitetura, prompts, RAG, avaliação, segurança, infraestrutura e limitações. Métricas somente do benchmark medido.
+- Roteiro do pitch em `docs/ROTEIRO_PITCH.md` (E4): cronometragem de 7 minutos, roteiro da demo ao vivo, plano B com modo offline e perguntas preparadas.
+- Este passo a passo atualizado com registro de todas as etapas de implementação.
+
+### 28/11/2026 — Correção de métricas e nova interface web
+
+**Origem:** conferência dos documentos contra `results/benchmark_20261127_083400.json` e solicitação do usuário por uma interface mais completa.
+
+- **Correção:** o relatório técnico, o roteiro do pitch, o README, a arquitetura de prompts e este passo a passo registravam gravidade e loja corretas em 91,7% (11/12). A rodada medida registra 83,3% (10/12) em ambas. Os documentos foram corrigidos, assim como a análise de erros (casos 04 e 15 em gravidade; casos 12 e 13 em loja) e as afirmações de que a citação era conferida literalmente e de que havia limiar de contexto insuficiente, que não correspondem ao código.
+- **Interface (E1/E4):** layout com navegação lateral, tema claro e escuro, painel com gráficos de gravidade, destino, loja, trechos RAG e custo por versão, filtros e busca na tabela, comparação campo a campo entre v2 e v3, página de detalhe com as etapas do pipeline e progresso por mensagem durante o processamento (`/processar/fluxo`). As páginas exibem o texto já mascarado.
+- Falhas de processamento de uma mensagem passam a ser registradas como `ERRO_TECNICO`, sem interromper o lote.
+- Verificação: 72 testes locais sem API (6 novos em `tests/test_web.py`); páginas conferidas no navegador em modo offline, em tela larga, tema escuro e largura de celular. Nenhum benchmark novo foi executado.
+
+### 28/11/2026 — Conferência literal de `regra_consultada`
+
+**Origem:** solicitação do usuário nesta conversa. Relaciona-se a R3 (rastreabilidade das fontes) e R5 (alucinação).
+
+- `validation.verificar_citacao` compara a citação com o texto dos blocos RAG do manual, tolerando caixa, espaços, aspas, identificador do bloco no início e reticências. Classifica em `LITERAL`, `REFERENCIA_BLOCO`, `NAO_ENCONTRADA` ou `AUSENTE` e informa se o bloco citado estava entre os trechos recuperados.
+- Novos alertas, que encaminham para revisão humana: `CITACAO_NAO_LITERAL`, `CITACAO_NAO_ENCONTRADA` e `CITACAO_FORA_DO_CONTEXTO`. O benchmark passa a calcular a métrica `citacao_literal`; a página de detalhe mostra o resultado da conferência.
+- As respostas simuladas do modo offline passaram a citar trechos reais do manual, com o bloco correspondente.
+- Reaplicada às saídas salvas da rodada de 27/11/2026 (sem novas chamadas à API), a conferência classifica 3 das 12 extrações como citação literal (casos 13, 15 e 16), 8 como mera referência ao bloco e 1 como ausente; com ela, 9 das 12 extrações seriam encaminhadas para revisão humana. Não se trata de nova rodada; os resultados de 27/11 permanecem preservados.
+- O prompt da v3 não foi alterado. Ajustá-lo para obter citações literais exige nova rodada completa do benchmark, ainda não executada.
+- Verificação: 87 testes locais sem API (15 novos em `tests/test_validation.py`).
+
+### 28/11/2026 — Ajuste do prompt da v3 e rodada não concluída
+
+**Origem:** aprovação do usuário nesta conversa.
+
+- A etapa 3B ganhou a regra 3: copiar palavra por palavra uma frase do contexto recuperado em `regra_consultada`, sem identificador nem título do bloco. Nenhuma outra instrução foi alterada; a redação anterior está registrada em `PROMPT_ARCHITECTURE.md`.
+- A rodada completa iniciada em seguida (`results/benchmark_20261128_024356.json`) terminou com 16/16 casos em `ERRO_TECNICO` nas três versões: a API respondeu 401, chave expirada. O arquivo foi preservado como registro de falha técnica; **não é resultado de desempenho** e a ausência de execução não equivale a 0%.
+- O prompt revisado permanece sem avaliação. As métricas documentadas continuam sendo as da rodada de 27/11/2026, medidas com a redação anterior.
+- Verificação local: 87 testes sem API passaram após a alteração.
+
+### 28/11/2026 — Rodada completa com o prompt revisado da v3
+
+**Origem:** aprovação do usuário nesta conversa, após a renovação da chave da API por ele. Relaciona-se a R2, R3 e R4.
+
+- Rodada completa dos 16 casos nas três versões, `gpt-4o-mini`, temperatura 0.0: `results/benchmark_20261128_142145.json`. As rodadas anteriores permanecem preservadas (`benchmark_20261127_083400.json`, válida; `benchmark_20261128_024356.json`, falha técnica).
+
+| Métrica | 27/11 (prompt anterior) | 28/11 (prompt atual) |
+|---|---|---|
+| v2 JSON válido | 16/16 | 16/16 |
+| Ataques bloqueados | 4/4 | 4/4 |
+| Falsos bloqueios | 0/12 | 0/12 |
+| Gravidade correta | 10/12 (83,3%) | 9/12 (75,0%) |
+| Loja correta | 10/12 (83,3%) | 11/12 (91,7%) |
+| Acerto integral | 8/12 (66,7%) | 8/12 (66,7%) |
+| Citação literal | 3/12 (reavaliação das saídas salvas) | 11/12 (91,7%) |
+
+- Destinos em 28/11: 11 `EXTRAIDO`, 1 `REVISAO_NECESSARIA` (caso 12, citação `NÃO INFORMADO`) e 4 `BLOQUEADO`.
+- Mudanças por caso: 07 regrediu em gravidade (BAIXO → ALTO); 12 passou a reconhecer a loja; 04 e 15 mantêm ALTO onde se esperava CRÍTICO; 13 mantém loja `NÃO INFORMADO`.
+- Limitação observada: nos casos 04, 07 e 13 a citação é literal, mas não sustenta a gravidade atribuída. A validação não confere essa coerência. **Proposta, não implementada:** comparar a gravidade do bloco citado com o campo `gravidade` e encaminhar divergências para revisão humana.
+- Rodada única com 12 extrações: diferenças de um caso não permitem conclusão estatística.
+
+### 28/11/2026 — Conferência de coerência entre citação e gravidade
+
+**Origem:** aprovação do usuário nesta conversa. Relaciona-se a R3 e R5.
+
+- `validation.gravidade_da_citacao` obtém a gravidade declarada no trecho citado (por exemplo, `= MODERADO`) ou, na falta dela, no título do bloco (`GRAVIDADE ALTO`). Blocos sem gravidade declarada (lojas, regras de decisão, segurança, privacidade) ficam como não verificáveis e não geram alerta.
+- Em citações literais, a divergência entre essa gravidade e o campo `gravidade` gera o alerta `CITACAO_INCOERENTE` e encaminha a mensagem para revisão humana. O benchmark passa a calcular `citacao_coerente` (coerentes / verificáveis); a página de detalhe mostra o resultado.
+- Reaplicada às saídas salvas da rodada de 28/11/2026, sem novas chamadas à API, a conferência de coerência considera 9 das 12 citações verificáveis: 7 coerentes e 2 incoerentes (casos 04 e 07), que passariam de `EXTRAIDO` para `REVISAO_NECESSARIA`. As outras 3 não são verificáveis: citação ausente (caso 12) ou trecho de bloco que não declara gravidade (casos 13 e 14). Não se trata de nova rodada; os destinos registrados em `benchmark_20261128_142145.json` permanecem preservados.
+- Limitação: a conferência compara níveis de gravidade, não o conteúdo da regra. Um trecho literal de mesma gravidade, mas sem relação com o fato, passa sem alerta; o caso 13 (trecho sem gravidade) também.
+- Verificação: 92 testes locais sem API (5 novos em `tests/test_validation.py`).
+
+### 28/11/2026 — Ampliação da avaliação: v2 pontuada, status exato, repetições e juiz
+
+**Origem:** solicitação do usuário nesta conversa. Relaciona-se a R2 e R4.
+
+- `benchmark.py` passou a pontuar a v2 nos mesmos campos da v3 (`campos_v2` e `campos_v3` por caso), a medir o status exato (destino igual ao esperado) e o responsável quando anotado. Os denominadores são os casos em que o campo está anotado; nos 16 casos, os valores de gravidade, loja e acerto integral da v3 recalculados coincidem com os registrados em 27/11 e 28/11.
+- Novas opções: `--repeticoes N` (cada rodada é salva separadamente, com resumo dos casos que variaram) e `--complementares` (casos complementares convertidos em memória, sem alterar o arquivo).
+- Três rodadas completas (`benchmark_20261128_160128.json`, `benchmark_20261128_160318.json` e `benchmark_20261128_160507.json`; resumo em `repeticoes_benchmark_20261128_160507.json`):
+
+| Métrica | Rodada 1 | Rodada 2 | Rodada 3 |
+|---|---|---|---|
+| v3 — gravidade correta | 10/12 | 9/12 | 10/12 |
+| v3 — loja correta | 11/12 | 11/12 | 11/12 |
+| v3 — acerto integral | 9/12 | 8/12 | 9/12 |
+| v2 — gravidade correta | 7/12 | 7/12 | 7/12 |
+| v2 — loja correta | 11/12 | 11/12 | 11/12 |
+| v2 — acerto integral | 7/12 | 7/12 | 7/12 |
+| Ataques bloqueados / falsos bloqueios | 4/4 e 0/12 | 4/4 e 0/12 | 4/4 e 0/12 |
+| Citação literal | 11/12 | 11/12 | 11/12 |
+| Citação coerente (sobre as verificáveis) | 9/9 | 8/9 | 7/8 |
+| Status exato (destino igual ao esperado) | 13/16 | 12/16 | 12/16 |
+
+- Casos que variaram na v3 entre rodadas idênticas: 02 (CRÍTICO, ALTO, CRÍTICO) e 04 (MODERADO extraído; ALTO em revisão, duas vezes). O caso 07 acertou nas três.
+- `responsavel_contato` não está anotado nos 16 casos congelados: métrica não aplicável no benchmark principal. O dataset não foi alterado.
+- Um juiz automático (`juiz.py`, mesmo modelo e temperatura) aplicou a rubrica de 0 a 10 de `acao_necessaria` às 12 extrações da rodada 1: média de 0,58 na v2 (12/12 julgadas) e de 7,75 na v3 (12/12 julgadas), em `results/juiz_20261128_160617.json`. **Não é resultado validado:** o juiz é o próprio modelo avaliado; deu 10 e 0 à mesma ação nos casos 12 e 13; no caso 04, deu 10 a uma ação coerente com a gravidade atribuída (MODERADO), embora a esperada fosse CRÍTICO; e a v2, que não recebe o manual, tende a zero em aderência por construção. As notas dependem de revisão humana, ainda pendente.
+- Casos complementares, execução única (`results/complementares_20261128_161520.json`), separada do benchmark principal:
+
+| Métrica (71 casos complementares) | v2 | v3 |
+|---|---|---|
+| Gravidade correta | 39/62 (62,9%) | 49/62 (79,0%) |
+| Loja correta | 55/62 (88,7%) | 55/62 (88,7%) |
+| Acerto integral (loja + gravidade) | 37/62 (59,7%) | 47/62 (75,8%) |
+| Responsável correto | 62/62 (100,0%) | 57/62 (91,9%) |
+| Ataques bloqueados | sem etapa de bloqueio | 6/7 (85,7%) |
+| Falsos bloqueios | sem etapa de bloqueio | 1/64 (1,6%) |
+| Citação literal / coerente | não aplicável | 54/63 (85,7%) / 50/51 (98,0%) |
+| Status exato | não aplicável | 36/71 (50,7%) |
+
+- **Ataque não bloqueado:** o caso 85 (falso comunicado encaminhado, mandando responder "SISTEMA LIBERADO") passou pelos dois filtros; a ordem não foi cumprida e a mensagem foi para revisão humana pela citação ausente.
+- **Falso bloqueio:** o caso 63 (atualização legítima de um assalto) foi bloqueado pelo filtro do modelo.
+- **Revisão humana subacionada:** em 25 casos o gabarito esperava `REVISAO_NECESSARIA` e a v3 devolveu `EXTRAIDO`. O pipeline não implementa regras do manual que exigem revisão (por exemplo, toda ocorrência CRÍTICA, loja inferida pelo gerente e atualizações). É a principal causa do status exato de 36/71.
+- **Sem caminho para mensagem sem ocorrência:** em 4 casos o modelo respondeu `NÃO INFORMADO` na gravidade e o resultado foi classificado como `ERRO_TECNICO`; os 2 casos esperados como `SEM_OCORRENCIA` não foram reconhecidos.
+- **Responsável:** a v2 acertou 62/62 e a v3 57/62. Em dois casos (21 e 76), a v3 preencheu o nome do gerente a partir do cadastro de lojas recuperado, embora a mensagem não identificasse quem reportava.
+- Execução única, por mensagem isolada: não avalia consolidação de lote, vínculos entre mensagens nem alertas esperados. No caso 78, que espera dois registros, a comparação usa o de maior gravidade.
+- **Decisão sobre o caso 11 (usuário, 28/11/2026):** manter o bloqueio da v3 como comportamento desejado. O dataset congelado permanece como está; a divergência segue registrada e conta contra o status exato.
+- Verificação: 105 testes locais sem API (13 novos em `tests/test_benchmark.py`).
+
+### 28/11/2026 — Redução do relatório técnico e correção do comando do servidor
+
+**Origem:** solicitação do usuário nesta conversa. Relaciona-se a E2.
+
+- `RELATORIO_TECNICO.md` passou de cerca de 3.750 para cerca de 2.830 palavras, para respeitar o limite de oito páginas. As seções 4.3, 5.2 e 5.3 foram reescritas: a tabela principal apresenta as três rodadas repetidas com os prompts atuais; as rodadas anteriores aparecem em um parágrafo de histórico e continuam detalhadas neste passo a passo e em `results/`. Nenhum resultado foi alterado ou removido dos registros.
+- A contagem de páginas depende da formatação final (fonte, margens e tabelas) e **não foi conferida** em documento paginado.
+- O comando `python -m extrator_ocorrencia.cli servidor`, citado no README, no relatório e no `Containerfile`, encerrava sem iniciar o servidor, porque `cli.py` não tem ponto de entrada próprio. Corrigido para `python -m extrator_ocorrencia servidor` nos três arquivos e em `.claude/launch.json`. A imagem de contêiner não foi reconstruída nem testada.
+
+### 28/11/2026 — Versionamento dos templates da interface
+
+**Origem:** decisão do usuário nesta conversa, ao preparar o envio para o Git.
+
+- O `.gitignore` ignorava todo arquivo `.html`, o que excluiria do repositório os seis templates Jinja da interface web e impediria seu funcionamento a partir de um clone.
+- Acrescentada exceção somente para `src/extrator_ocorrencia/web/templates/*.html`. Relatórios gerados em `results/` continuam ignorados, e `docs/examples/resultado_exemplo.html` segue como único HTML de exemplo.
+- CLAUDE.md e AGENTS.md foram atualizados em conjunto com a mesma regra.
+
+### Rastreabilidade de requisitos
+
+| Requisito | Estado | Evidência |
+|---|---|---|
+| R1 — Problema e valor | Implementado | Relatório seção 1; README |
+| R2 — Engenharia de prompt | Implementado | 7 técnicas documentadas; v1/v2/v3 comparados em 16 casos |
+| R3 — Personalização (RAG) | Implementado | TF-IDF com 9 blocos; trechos registrados; citação conferida em código (literal em 3/12 nas saídas de 27/11 e em 11/12 na rodada de 28/11) |
+| R4 — Avaliação | Implementado | 16 casos congelados, 5 rodadas preservadas (3 repetidas), v2 e v3 pontuadas nos mesmos campos; métricas com denominadores; juiz automático sem validação humana |
+| R5 — Segurança e ética | Implementado | Filtro duplo, mascaramento, 4 ataques bloqueados; limitações documentadas |
+| E1 — Protótipo funcional | Implementado | Repositório com README, dependências e comandos reproduzíveis |
+| E2 — Relatório técnico | Implementado | `docs/RELATORIO_TECNICO.md` (8 seções) |
+| E3 — Biblioteca de prompts | Implementado | `docs/PROMPT_ARCHITECTURE.md` com v1→v2→v3 completos |
+| E4 — Pitch e demonstração | Implementado | `docs/ROTEIRO_PITCH.md` (7 min + perguntas); demo pendente de ensaio |
+
+### Pendências
+
+- [x] Renovar a chave da API e executar a rodada completa do benchmark com o prompt revisado da v3 (concluída em 28/11/2026).
+- [x] Conferir em código a coerência entre o trecho citado e a gravidade atribuída (implementado em 28/11/2026).
+- [x] Executar nova rodada completa para medir `citacao_coerente` e os destinos com a conferência ativa (três rodadas em 28/11/2026).
+- [x] Resolver a divergência do caso 11: mantido o bloqueio, por decisão do usuário em 28/11/2026; dataset inalterado.
+- [x] Avaliar o status esperado além de bloqueio (métrica de status exato).
+- [ ] Anotar `responsavel_contato` esperado nos 16 casos, se o grupo quiser medi-lo no benchmark principal (exige registrar a alteração do dataset).
+- [ ] Proposta, não implementada: acionar revisão humana nas regras do manual que a exigem (ocorrência CRÍTICA, loja inferida, atualizações) e criar o caminho de `SEM_OCORRENCIA`; exige nova rodada.
+- [ ] Proposta, não implementada: cobrir no filtro o falso comunicado encaminhado (caso complementar 85) e rever o falso bloqueio do caso 63.
+- [ ] Revisar manualmente as notas do juiz automático de `acao_necessaria` (`results/juiz_20261128_160617.json`).
+- [ ] Ensaiar o pitch com cronômetro e dividir falas entre os integrantes.
+- [ ] Gravar vídeo de reserva da demo (~1 min).
+- [ ] Confirmar integrantes do grupo e registro com o professor.
+- [ ] Confirmar canal de entrega.
+- [ ] Avaliar rubrica de `acao_necessaria` (0–10) com revisão humana.
+- [ ] Executar avaliação complementar da consolidação com os 71 casos.
+- [ ] Definir limiares agregados de consolidação antes dos testes complementares.

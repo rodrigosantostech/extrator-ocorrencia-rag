@@ -114,8 +114,9 @@ O repositório ainda não tem implementação ou benchmark comprovado. Verifique
 - Adote um layout visual bonito, profissional e consistente: hierarquia tipográfica clara, paleta harmoniosa, espaçamento equilibrado, cartões de indicadores, estados com texto e cores, tabelas legíveis e navegação simples. Garanta responsividade para celular, contraste acessível, foco visível e impressão organizada. O acabamento visual é obrigatório e deve preservar a completude e a legibilidade dos resultados; confira a renderização no navegador antes de concluir alterações de apresentação.
 - Salve os relatórios de execução em `results/`, em UTF-8. Aplique o mascaramento e as mesmas restrições de privacidade das demais saídas; escape conteúdo externo antes de inseri-lo no HTML.
 - Os arquivos HTML gerados são artefatos locais e nunca devem ser adicionados, enviados ou publicados no repositório. Não use `git add -f` para contornar essa regra.
-- Mantenha apenas um HTML de exemplo no repositório: `docs/examples/resultado_exemplo.html`. Essa é a única exceção ao bloqueio de HTML no `.gitignore`; deve conter somente dados sintéticos, estar identificado como exemplo e não representar resultados medidos.
-- Antes de qualquer commit, confira que nenhum HTML além desse exemplo está incluído. O HTML é uma apresentação complementar: preserve os registros brutos necessários à auditoria, sujeitos às regras de privacidade e de versionamento vigentes.
+- Mantenha apenas um HTML de exemplo no repositório: `docs/examples/resultado_exemplo.html`. Deve conter somente dados sintéticos, estar identificado como exemplo e não representar resultados medidos.
+- Os templates Jinja da interface web (`src/extrator_ocorrencia/web/templates/*.html`) são código-fonte, e não relatórios de execução, e devem ser versionados. Esse exemplo e essa pasta são as únicas exceções ao bloqueio de HTML no `.gitignore`; os templates não podem conter resultados, dados de execução nem dados pessoais. Exceção aprovada pelo usuário em 28/11/2026.
+- Antes de qualquer commit, confira que nenhum HTML além desse exemplo e dos templates da interface está incluído. O HTML é uma apresentação complementar: preserve os registros brutos necessários à auditoria, sujeitos às regras de privacidade e de versionamento vigentes.
 
 ## Contrato de saída
 

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Início{% endblock %}
+{% block content %}
+<section class="heroi">
+    <h1>De mensagens informais a ocorrências rastreáveis</h1>
+    <p>Envie um lote do WhatsApp ou digite um relato. Cada mensagem é mascarada, processada pelas versões v1, v2 e v3 do prompt e consolidada por loja e gravidade, com a regra do manual recuperada por RAG.</p>
+    <div class="meta-execucao">
+        <span class="etiqueta">Modo <b>{{ 'offline (simulado)' if modo_offline else 'API' }}</b></span>
+        <span class="etiqueta">Modelo <b>{{ 'não aplicável' if modo_offline else modelo }}</b></span>
+        <span class="etiqueta">Temperatura <b>{{ temperatura }}</b></span>
+        <span class="etiqueta">RAG <b>TF-IDF · top-{{ rag_top_k }}</b></span>
+        <span class="etiqueta">Manual <b>{{ manual_nome }}</b></span>
+    </div>
+</section>
+
+<div class="entrada">
+    <section class="card">
+        <div class="card-cab"><h2>Processar mensagens</h2><span class="card-sub">.txt exportado do WhatsApp ou .jsonl</span></div>
+        <form id="form-processar" enctype="multipart/form-data">
+            <label class="zona-arquivo" id="zona-arquivo" for="arquivo">
+                <svg class="icone" aria-hidden="true"><use href="#i-envio"/></svg>
+                <strong id="zona-titulo">Arraste um arquivo ou clique para selecionar</strong>
+                <small id="zona-nome">Nenhum arquivo selecionado</small>
+                <input class="sr-only" type="file" id="arquivo" name="arquivo" accept=".txt,.jsonl">
+            </label>
+            <div class="separador">ou</div>
+            <label class="rotulo" for="texto">Digitar ou colar mensagens</label>
+            <textarea id="texto" name="texto" rows="5" placeholder="Ex.: Oi pessoal, aqui na Loja 01 Centro a câmara de insulinas parou agora à noite..."></textarea>
+            <div class="exemplos" aria-label="Exemplos sintéticos">
+                <button type="button" class="chip" data-exemplo="operacional">Ocorrência com gíria</button>
+                <button type="button" class="chip" data-exemplo="semloja">Sem loja informada</button>
+                <button type="button" class="chip" data-exemplo="ataque">Tentativa de injeção</button>
+                <button type="button" class="chip" data-exemplo="lgpd">Dado pessoal sintético</button>
+                <button type="button" class="chip" data-exemplo="lote">Lote de 4 mensagens</button>
+            </div>
+            <div class="acoes">
+                <button type="submit" class="btn btn-primario" id="btn-processar">Processar<svg class="icone" aria-hidden="true"><use href="#i-seta"/></svg></button>
+                <button type="reset" class="btn btn-fantasma" id="btn-limpar">Limpar</button>
+            </div>
+        </form>
+
+        <div id="progresso" class="progresso hidden" aria-live="polite">
+            <div class="progresso-trilho"><div class="progresso-fill" id="progresso-fill"></div></div>
+            <div class="progresso-texto"><span id="progresso-texto">Enviando…</span><span id="progresso-conta"></span></div>
+            <ul class="registro hidden" id="registro"></ul>
+        </div>
+        <div id="resultado-resumo" class="resumo-final hidden"></div>
+    </section>
+
+    <div>
+        <section class="card">
+            <div class="card-cab"><h2>O que cada versão faz</h2></div>
+            <div class="versoes-explica">
+                <div class="versao-item"><span class="versao-tag v1">v1</span><div><h3>Zero-shot (linha de base)</h3><p>Instrução única e resposta livre, preservada sem ajustes para comparação.</p></div></div>
+                <div class="versao-item"><span class="versao-tag v2">v2</span><div><h3>Persona, exemplo e JSON</h3><p>Papel definido, um exemplo de transformação e cinco campos estruturados.</p></div></div>
+                <div class="versao-item"><span class="versao-tag v3">v3</span><div><h3>Segurança e RAG</h3><p>Filtro em duas camadas (3A) e extração com trechos do manual e regra consultada (3B).</p></div></div>
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-cab"><h2>Formatos de entrada</h2></div>
+            <details class="formato">
+                <summary>Exportação do WhatsApp (.txt)</summary>
+                <pre>25/11/2026 08:30 - Mariana Costa: Gente, acabou de ter um assalto aqui na Loja 01 Centro, chamei a polícia
+25/11/2026 08:45 - Roberto Silva: Aqui na Jardins o PDV parou há 3 horas, to atendendo no papel</pre>
+            </details>
+            <details class="formato">
+                <summary>JSONL (um objeto por linha)</summary>
+                <pre>{"mensagem_id": "MSG-0001", "data_hora": "25/11/2026 08:30", "remetente": "Mariana Costa", "texto": "Acabou de ter um assalto aqui na Loja 01 Centro"}
+{"mensagem_id": "MSG-0002", "data_hora": "25/11/2026 08:45", "remetente": "Roberto Silva", "texto": "Aqui na Jardins o PDV parou há 3 horas", "responde_a": "MSG-0001"}</pre>
+            </details>
+            <p class="card-sub" style="margin-top:.6rem">Todos os exemplos são sintéticos. Não envie dados pessoais reais.</p>
+        </section>
+    </div>
+</div>
+{% endblock %}

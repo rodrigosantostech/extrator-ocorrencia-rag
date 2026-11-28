@@ -8,10 +8,25 @@ version = "0.1.0"
 description = "Base local do protótipo de ocorrências da Rede Saúde Viva"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "openai>=1.40",
+    "flask>=3.0",
+    "python-dotenv>=1.0",
+    "scikit-learn>=1.5",
+]
 
 [project.scripts]
 extrator-ocorrencias = "extrator_ocorrencia.cli:main"
+
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

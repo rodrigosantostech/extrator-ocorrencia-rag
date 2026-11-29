@@ -23,13 +23,19 @@ class Conversa:
 
 
 class MemoriaConversas:
-    def __init__(self, expiracao: float = EXPIRACAO_SEGUNDOS, maximo: int = MAXIMO_CONVERSAS) -> None:
+    def __init__(
+        self, expiracao: float = EXPIRACAO_SEGUNDOS, maximo: int = MAXIMO_CONVERSAS
+    ) -> None:
         self.expiracao = expiracao
         self.maximo = maximo
         self._conversas: OrderedDict[str, Conversa] = OrderedDict()
 
     def _limpar(self, agora: float) -> None:
-        for chave in [k for k, c in self._conversas.items() if agora - c.atualizada > self.expiracao]:
+        for chave in [
+            k
+            for k, c in self._conversas.items()
+            if agora - c.atualizada > self.expiracao
+        ]:
             del self._conversas[chave]
         while len(self._conversas) > self.maximo:
             self._conversas.popitem(last=False)
@@ -61,8 +67,12 @@ class MemoriaConversas:
         for turno in self.turnos(sessao)[-TURNOS_NO_CONTEXTO:]:
             if turno.get("status") in {"BLOQUEADO", "LIMITE_EXCEDIDO", "ERRO_TECNICO"}:
                 continue
-            contexto.append({"papel": "usuario", "texto": turno["entrada"][:LIMITE_TEXTO_CONTEXTO]})
-            contexto.append({"papel": "agente", "texto": turno["resposta"][:LIMITE_TEXTO_CONTEXTO]})
+            contexto.append(
+                {"papel": "usuario", "texto": turno["entrada"][:LIMITE_TEXTO_CONTEXTO]}
+            )
+            contexto.append(
+                {"papel": "agente", "texto": turno["resposta"][:LIMITE_TEXTO_CONTEXTO]}
+            )
         return contexto
 
     def reiniciar(self, sessao: str) -> None:

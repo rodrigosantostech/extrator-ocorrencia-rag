@@ -37,15 +37,22 @@ class IndiceRAG:
     def carregar_manual(self, caminho: Path | None = None) -> None:
         caminho = caminho or settings.MANUAL
         # Marcadores de conteúdo original (comentários HTML) não fazem parte das regras.
-        texto = re.sub(r"<!--.*?-->", "", caminho.read_text(encoding="utf-8"), flags=re.DOTALL)
-        padrao = re.compile(r"\[(?P<id>RAG-\d+)\s+(?P<titulo>[^\]]+)\]\s*\n(?P<corpo>.*?)(?=\n\[RAG-|\Z)", re.DOTALL)
+        texto = re.sub(
+            r"<!--.*?-->", "", caminho.read_text(encoding="utf-8"), flags=re.DOTALL
+        )
+        padrao = re.compile(
+            r"\[(?P<id>RAG-\d+)\s+(?P<titulo>[^\]]+)\]\s*\n(?P<corpo>.*?)(?=\n\[RAG-|\Z)",
+            re.DOTALL,
+        )
         self.blocos = []
         for m in padrao.finditer(texto):
-            self.blocos.append(BlocoRAG(
-                id=m.group("id"),
-                titulo=m.group("titulo").strip(),
-                texto=m.group("corpo").strip(),
-            ))
+            self.blocos.append(
+                BlocoRAG(
+                    id=m.group("id"),
+                    titulo=m.group("titulo").strip(),
+                    texto=m.group("corpo").strip(),
+                )
+            )
         self._indexar()
 
     def _indexar(self) -> None:

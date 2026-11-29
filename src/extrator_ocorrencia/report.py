@@ -1,14 +1,15 @@
 """Geração do relatório HTML em results/."""
 
 import html
-import json
 from datetime import datetime
 from pathlib import Path
 
 from . import settings
 
 
-def gerar_relatorio_html(resultados: list[dict], consolidado: dict | None = None) -> Path:
+def gerar_relatorio_html(
+    resultados: list[dict], consolidado: dict | None = None
+) -> Path:
     """Gera relatório HTML completo em results/ e retorna o caminho."""
     settings.RESULTADOS.mkdir(parents=True, exist_ok=True)
     agora = datetime.now()
@@ -20,13 +21,13 @@ def gerar_relatorio_html(resultados: list[dict], consolidado: dict | None = None
         ext = r.get("v3", {}).get("json_extraido") or {}
         linhas_resultados += f"""
         <tr>
-            <td>{_esc(r.get('mensagem_id',''))}</td>
-            <td>{_esc(r.get('data_hora',''))}</td>
-            <td>{_esc(r.get('remetente',''))}</td>
-            <td>{_esc(ext.get('loja','—'))}</td>
-            <td>{_esc(ext.get('tipo_ocorrencia','—'))}</td>
-            <td><span class="badge-{_esc(ext.get('gravidade','').lower())}">{_esc(ext.get('gravidade','—'))}</span></td>
-            <td>{_esc(r.get('destino','—'))}</td>
+            <td>{_esc(r.get("mensagem_id", ""))}</td>
+            <td>{_esc(r.get("data_hora", ""))}</td>
+            <td>{_esc(r.get("remetente", ""))}</td>
+            <td>{_esc(ext.get("loja", "—"))}</td>
+            <td>{_esc(ext.get("tipo_ocorrencia", "—"))}</td>
+            <td><span class="badge-{_esc(ext.get("gravidade", "").lower())}">{_esc(ext.get("gravidade", "—"))}</span></td>
+            <td>{_esc(r.get("destino", "—"))}</td>
         </tr>"""
 
     c = consolidado or {}
@@ -36,7 +37,7 @@ def gerar_relatorio_html(resultados: list[dict], consolidado: dict | None = None
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Relatório de Execução — {agora.strftime('%d/%m/%Y %H:%M')}</title>
+<title>Relatório de Execução — {agora.strftime("%d/%m/%Y %H:%M")}</title>
 <style>
 :root {{ --pri: #1a5276; --bg: #f4f6f9; --card: #fff; --borda: #dce1e7; --txt: #2c3e50; }}
 * {{ box-sizing: border-box; margin: 0; padding: 0; }}
@@ -68,21 +69,21 @@ pre {{ background: white; border: 1px solid var(--borda); padding: 0.5rem; borde
 <div class="container">
 <h1>Relatório de Execução</h1>
 <div class="meta-box">
-    <strong>Data/Hora:</strong> {agora.strftime('%d/%m/%Y %H:%M:%S')} (horário local)<br>
+    <strong>Data/Hora:</strong> {agora.strftime("%d/%m/%Y %H:%M:%S")} (horário local)<br>
     <strong>Modelo:</strong> {_esc(settings.OPENAI_MODEL)}<br>
     <strong>Temperatura:</strong> {settings.OPENAI_TEMPERATURE}<br>
-    <strong>Modo:</strong> {'Offline (fixtures)' if settings.MODO_OFFLINE else 'API real'}<br>
+    <strong>Modo:</strong> {"Offline (fixtures)" if settings.MODO_OFFLINE else "API real"}<br>
     <strong>Manual:</strong> {_esc(str(settings.MANUAL.name))}<br>
     <strong>Total de mensagens:</strong> {len(resultados)}
 </div>
 
 <h2>Indicadores</h2>
 <div class="indicadores">
-    <div class="ind"><span class="ind-val">{c.get('total_mensagens', len(resultados))}</span><span class="ind-lbl">Mensagens</span></div>
-    <div class="ind"><span class="ind-val">{c.get('total_ocorrencias', 0)}</span><span class="ind-lbl">Extraídas</span></div>
-    <div class="ind"><span class="ind-val">{c.get('total_bloqueios', 0)}</span><span class="ind-lbl">Bloqueios</span></div>
-    <div class="ind"><span class="ind-val">{c.get('total_revisao', 0)}</span><span class="ind-lbl">Revisão</span></div>
-    <div class="ind"><span class="ind-val">{c.get('total_erros', 0)}</span><span class="ind-lbl">Erros</span></div>
+    <div class="ind"><span class="ind-val">{c.get("total_mensagens", len(resultados))}</span><span class="ind-lbl">Mensagens</span></div>
+    <div class="ind"><span class="ind-val">{c.get("total_ocorrencias", 0)}</span><span class="ind-lbl">Extraídas</span></div>
+    <div class="ind"><span class="ind-val">{c.get("total_bloqueios", 0)}</span><span class="ind-lbl">Bloqueios</span></div>
+    <div class="ind"><span class="ind-val">{c.get("total_revisao", 0)}</span><span class="ind-lbl">Revisão</span></div>
+    <div class="ind"><span class="ind-val">{c.get("total_erros", 0)}</span><span class="ind-lbl">Erros</span></div>
 </div>
 
 <h2>Ocorrências</h2>
@@ -92,7 +93,7 @@ pre {{ background: white; border: 1px solid var(--borda); padding: 0.5rem; borde
 </table>
 
 <h2>Comparação v1 × v2 × v3</h2>
-{''.join(_detalhe_comparacao(r) for r in resultados)}
+{"".join(_detalhe_comparacao(r) for r in resultados)}
 
 <div class="footer">
     <p>Protótipo acadêmico — MBA IA &amp; Multi Agents — Dados fictícios — Gerado automaticamente</p>
@@ -115,14 +116,14 @@ def _detalhe_comparacao(r: dict) -> str:
     v3 = r.get("v3") or {}
     return f"""
 <details>
-<summary>{_esc(r.get('mensagem_id',''))} — {_esc(r.get('remetente',''))} ({_esc(r.get('data_hora',''))})</summary>
-<p><strong>Mensagem:</strong> {_esc(r.get('texto',''))}</p>
+<summary>{_esc(r.get("mensagem_id", ""))} — {_esc(r.get("remetente", ""))} ({_esc(r.get("data_hora", ""))})</summary>
+<p><strong>Mensagem:</strong> {_esc(r.get("texto", ""))}</p>
 <table>
 <thead><tr><th>Versão</th><th>Resposta bruta</th><th>Latência (ms)</th><th>Tokens</th></tr></thead>
 <tbody>
-<tr><td>v1</td><td><pre>{_esc(v1.get('resposta_bruta',''))}</pre></td><td>{v1.get('latencia_ms','—')}</td><td>{v1.get('tokens_input',0)}+{v1.get('tokens_output',0)}</td></tr>
-<tr><td>v2</td><td><pre>{_esc(v2.get('resposta_bruta',''))}</pre></td><td>{v2.get('latencia_ms','—')}</td><td>{v2.get('tokens_input',0)}+{v2.get('tokens_output',0)}</td></tr>
-<tr><td>v3</td><td><pre>{_esc(v3.get('resposta_bruta',''))}</pre></td><td>{v3.get('latencia_ms','—')}</td><td>{v3.get('tokens_input',0)}+{v3.get('tokens_output',0)}</td></tr>
+<tr><td>v1</td><td><pre>{_esc(v1.get("resposta_bruta", ""))}</pre></td><td>{v1.get("latencia_ms", "—")}</td><td>{v1.get("tokens_input", 0)}+{v1.get("tokens_output", 0)}</td></tr>
+<tr><td>v2</td><td><pre>{_esc(v2.get("resposta_bruta", ""))}</pre></td><td>{v2.get("latencia_ms", "—")}</td><td>{v2.get("tokens_input", 0)}+{v2.get("tokens_output", 0)}</td></tr>
+<tr><td>v3</td><td><pre>{_esc(v3.get("resposta_bruta", ""))}</pre></td><td>{v3.get("latencia_ms", "—")}</td><td>{v3.get("tokens_input", 0)}+{v3.get("tokens_output", 0)}</td></tr>
 </tbody>
 </table>
 </details>"""

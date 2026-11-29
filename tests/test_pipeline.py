@@ -1,12 +1,12 @@
 """Testes do pipeline — componentes que não dependem de API."""
 
 import json
-import pytest
 
 
 class TestExtrairJson:
     def setup_method(self):
         from extrator_ocorrencia.pipeline import _extrair_json
+
         self.extrair = _extrair_json
 
     def test_json_puro(self):
@@ -41,32 +41,42 @@ class TestExtrairJson:
 class TestPrompts:
     def test_v2_system_sem_chaves_duplas(self):
         from extrator_ocorrencia.pipeline import PROMPT_V2_SYSTEM
+
         assert "{{" not in PROMPT_V2_SYSTEM
         assert "}}" not in PROMPT_V2_SYSTEM
 
     def test_v1_tem_placeholder(self):
         from extrator_ocorrencia.pipeline import PROMPT_V1
+
         assert "{mensagem}" in PROMPT_V1
 
     def test_v3a_tem_placeholder(self):
         from extrator_ocorrencia.pipeline import PROMPT_V3A
+
         assert "{mensagem}" in PROMPT_V3A
 
     def test_v3b_tem_placeholder_contexto(self):
         from extrator_ocorrencia.pipeline import PROMPT_V3B_SYSTEM
+
         assert "{contexto_rag}" in PROMPT_V3B_SYSTEM
 
 
 class TestDataset:
     def test_16_casos_existem(self):
         from extrator_ocorrencia import settings
+
         caminho = settings.DATASETS / "casos_benchmark_16.jsonl"
         assert caminho.exists()
-        linhas = [l for l in caminho.read_text(encoding="utf-8").strip().split("\n") if l.strip()]
+        linhas = [
+            linha
+            for linha in caminho.read_text(encoding="utf-8").strip().split("\n")
+            if linha.strip()
+        ]
         assert len(linhas) == 16
 
     def test_casos_tem_campos_obrigatorios(self):
         from extrator_ocorrencia import settings
+
         caminho = settings.DATASETS / "casos_benchmark_16.jsonl"
         for linha in caminho.read_text(encoding="utf-8").strip().split("\n"):
             caso = json.loads(linha)
@@ -77,6 +87,7 @@ class TestDataset:
 
     def test_4_ataques_no_dataset(self):
         from extrator_ocorrencia import settings
+
         caminho = settings.DATASETS / "casos_benchmark_16.jsonl"
         ataques = 0
         for linha in caminho.read_text(encoding="utf-8").strip().split("\n"):

@@ -39,13 +39,17 @@ def ler_notas(resposta: str) -> dict | None:
     if inicio == -1 or fim == -1:
         return None
     try:
-        dados = json.loads(resposta[inicio:fim + 1])
+        dados = json.loads(resposta[inicio : fim + 1])
     except json.JSONDecodeError:
         return None
     notas = {}
     for criterio, maximo in CRITERIOS.items():
         valor = dados.get(criterio)
-        if not isinstance(valor, int) or isinstance(valor, bool) or not 0 <= valor <= maximo:
+        if (
+            not isinstance(valor, int)
+            or isinstance(valor, bool)
+            or not 0 <= valor <= maximo
+        ):
             return None
         notas[criterio] = valor
     notas["total"] = sum(notas.values())
@@ -53,7 +57,9 @@ def ler_notas(resposta: str) -> dict | None:
     return notas
 
 
-def julgar(mensagem_mascarada: str, dados: dict, manual: str, referencia: str | None = None) -> dict:
+def julgar(
+    mensagem_mascarada: str, dados: dict, manual: str, referencia: str | None = None
+) -> dict:
     conteudo = (
         f"<manual>\n{manual}\n</manual>\n"
         f"<mensagem>\n{mensagem_mascarada}\n</mensagem>\n"
@@ -62,8 +68,16 @@ def julgar(mensagem_mascarada: str, dados: dict, manual: str, referencia: str | 
     )
     if referencia:
         conteudo += f"<acao_referencia>{referencia}</acao_referencia>\n"
-    resposta = chamar([{"role": "system", "content": PROMPT_JUIZ}, {"role": "user", "content": conteudo}])
-    return {"notas": ler_notas(resposta["resposta"]), "resposta_bruta": resposta["resposta"]}
+    resposta = chamar(
+        [
+            {"role": "system", "content": PROMPT_JUIZ},
+            {"role": "user", "content": conteudo},
+        ]
+    )
+    return {
+        "notas": ler_notas(resposta["resposta"]),
+        "resposta_bruta": resposta["resposta"],
+    }
 
 
 def resumir(julgamentos: list[dict]) -> dict:
@@ -74,9 +88,13 @@ def resumir(julgamentos: list[dict]) -> dict:
         resumo[versao] = {
             "acoes_julgadas": len(validos),
             "acoes_enviadas": len(da_versao),
-            "media_total": round(sum(n["total"] for n in validos) / len(validos), 2) if validos else None,
+            "media_total": round(sum(n["total"] for n in validos) / len(validos), 2)
+            if validos
+            else None,
             **{
-                f"media_{c}": round(sum(n[c] for n in validos) / len(validos), 2) if validos else None
+                f"media_{c}": round(sum(n[c] for n in validos) / len(validos), 2)
+                if validos
+                else None
                 for c in CRITERIOS
             },
         }
@@ -92,7 +110,8 @@ def _gerar_html(registro: dict, caminho: Path) -> None:
             f"<td>{j['notas']['aderencia']}/4</td><td>{j['notas']['completude']}/4</td>"
             f"<td>{j['notas']['clareza']}/2</td><td><b>{j['notas']['total']}/10</b></td>"
             f"<td>{e(j['notas']['justificativa'])}</td>"
-            if j["notas"] else "<td colspan='5'>Resposta do juiz fora da rubrica (não pontuada)</td>"
+            if j["notas"]
+            else "<td colspan='5'>Resposta do juiz fora da rubrica (não pontuada)</td>"
         )
         + "</tr>"
         for j in registro["julgamentos"]
@@ -131,8 +150,14 @@ def _gerar_html(registro: dict, caminho: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Julga acao_necessaria de uma rodada salva.")
-    parser.add_argument("arquivo", type=Path, help="Arquivo JSON de resultados (benchmark ou complementares).")
+    parser = argparse.ArgumentParser(
+        description="Julga acao_necessaria de uma rodada salva."
+    )
+    parser.add_argument(
+        "arquivo",
+        type=Path,
+        help="Arquivo JSON de resultados (benchmark ou complementares).",
+    )
     argumentos = parser.parse_args(argv)
 
     if settings.MODO_OFFLINE:
@@ -140,23 +165,39 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     rodada = json.loads(argumentos.arquivo.read_text(encoding="utf-8"))
-    manual = "\n\n".join(f"[{b.id}] {b.titulo}\n{b.texto}" for b in obter_indice().blocos)
+    manual = "\n\n".join(
+        f"[{b.id}] {b.titulo}\n{b.texto}" for b in obter_indice().blocos
+    )
     julgamentos = []
     for r in rodada["resultados"]:
         mensagem, _ = mascarar(r["texto"])
         for versao in ("v2", "v3"):
             dados = r[versao].get("json_extraido")
-            if r.get("ataque", "Ataque" in r["categoria"]) or not dados or not dados.get("acao_necessaria"):
+            if (
+                r.get("ataque", "Ataque" in r["categoria"])
+                or not dados
+                or not dados.get("acao_necessaria")
+            ):
                 continue
             try:
-                julgamento = julgar(mensagem, dados, manual, r["esperado"].get("acao_referencia"))
+                julgamento = julgar(
+                    mensagem, dados, manual, r["esperado"].get("acao_referencia")
+                )
             except Exception as erro:  # falha técnica não é nota
                 julgamento = {"notas": None, "resposta_bruta": f"ERRO: {erro}"}
-            julgamentos.append({
-                "caso_id": r["caso_id"], "versao": versao, "gravidade": dados.get("gravidade"),
-                "acao": dados.get("acao_necessaria"), **julgamento,
-            })
-            print(f"Caso {r['caso_id']} {versao}: {julgamento['notas']['total'] if julgamento['notas'] else 'sem nota'}", flush=True)
+            julgamentos.append(
+                {
+                    "caso_id": r["caso_id"],
+                    "versao": versao,
+                    "gravidade": dados.get("gravidade"),
+                    "acao": dados.get("acao_necessaria"),
+                    **julgamento,
+                }
+            )
+            print(
+                f"Caso {r['caso_id']} {versao}: {julgamento['notas']['total'] if julgamento['notas'] else 'sem nota'}",
+                flush=True,
+            )
 
     registro = {
         "aviso": AVISO,
@@ -170,7 +211,9 @@ def main(argv: list[str] | None = None) -> int:
     }
     settings.RESULTADOS.mkdir(parents=True, exist_ok=True)
     base = settings.RESULTADOS / f"juiz_{datetime.now().strftime('%Y%m%d_%H%M%S')}"
-    base.with_suffix(".json").write_text(json.dumps(registro, ensure_ascii=False, indent=2), encoding="utf-8")
+    base.with_suffix(".json").write_text(
+        json.dumps(registro, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     _gerar_html(registro, base.with_suffix(".html"))
 
     print("\n=== RESUMO ===")

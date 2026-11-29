@@ -83,7 +83,11 @@ def resposta_offline(versao: str, mensagem: str) -> dict:
             "resposta_bruta": resposta,
             "json_extraido": dados,
             "trechos_rag": [
-                {"id": exemplo["bloco"][0], "titulo": exemplo["bloco"][1], "score": 0.85},
+                {
+                    "id": exemplo["bloco"][0],
+                    "titulo": exemplo["bloco"][1],
+                    "score": 0.85,
+                },
             ],
             "tokens_input": tokens_in,
             "tokens_output": len(resposta.split()) * 2,

@@ -20,7 +20,13 @@ from . import ferramentas, guardrails
 from .memoria import MemoriaConversas
 
 VERSAO_AGENTE = "agente-1"
-INTENCOES = ("CONSULTAR_MANUAL", "ANALISAR_OCORRENCIA", "RESUMIR_LOTE", "CONVERSA", "FORA_DE_ESCOPO")
+INTENCOES = (
+    "CONSULTAR_MANUAL",
+    "ANALISAR_OCORRENCIA",
+    "RESUMIR_LOTE",
+    "CONVERSA",
+    "FORA_DE_ESCOPO",
+)
 FERRAMENTA_POR_INTENCAO = {
     "CONSULTAR_MANUAL": "consultar_manual",
     "ANALISAR_OCORRENCIA": "analisar_ocorrencia",
@@ -90,7 +96,9 @@ def rotear_localmente(texto: str) -> str:
     return "CONSULTAR_MANUAL"
 
 
-def validar_roteamento(decisao: object, original: str, segredos: tuple[str, ...]) -> tuple[dict | None, list[str]]:
+def validar_roteamento(
+    decisao: object, original: str, segredos: tuple[str, ...]
+) -> tuple[dict | None, list[str]]:
     """Confere o contrato do roteador e reaplica os filtros ao texto que ele produziu."""
     if (
         not isinstance(decisao, dict)
@@ -111,23 +119,29 @@ def validar_roteamento(decisao: object, original: str, segredos: tuple[str, ...]
     # O relato precisa existir na mensagem original: o roteador não pode inventar conteúdo.
     if not relato or normalizar(relato) not in normalizar(original):
         relato = original
-    return {"intencao": decisao["intencao"], "pergunta_autonoma": pergunta, "relato": relato}, acionados
+    return {
+        "intencao": decisao["intencao"],
+        "pergunta_autonoma": pergunta,
+        "relato": relato,
+    }, acionados
 
 
 def _resumir_chamadas(chamadas: list[dict]) -> list[dict]:
     resumo = []
     for c in chamadas:
         tokens = c.get("tokens") or {}
-        resumo.append({
-            "etapa": c.get("etapa"),
-            "status": c.get("status"),
-            "modelo": c.get("modelo_solicitado"),
-            "latencia_ms": round((c.get("latencia_segundos") or 0) * 1000, 1),
-            "tokens_entrada": tokens.get("input_tokens"),
-            "tokens_saida": tokens.get("output_tokens"),
-            "custo_usd_estimado": c.get("custo_usd_estimado"),
-            "erro": (c.get("erro") or {}).get("tipo"),
-        })
+        resumo.append(
+            {
+                "etapa": c.get("etapa"),
+                "status": c.get("status"),
+                "modelo": c.get("modelo_solicitado"),
+                "latencia_ms": round((c.get("latencia_segundos") or 0) * 1000, 1),
+                "tokens_entrada": tokens.get("input_tokens"),
+                "tokens_saida": tokens.get("output_tokens"),
+                "custo_usd_estimado": c.get("custo_usd_estimado"),
+                "erro": (c.get("erro") or {}).get("tipo"),
+            }
+        )
     return resumo
 
 
@@ -140,6 +154,7 @@ def _texto_ocorrencia(resultado: dict) -> str:
     dados = resultado.get("ocorrencia")
     if not dados:
         return "Não foi possível extrair uma ocorrência estruturada deste relato. Encaminhe para revisão humana."
+
     def campo(nome: str) -> str:
         return str(dados.get(nome) or "NÃO INFORMADO").strip().rstrip(".")
 
@@ -220,15 +235,23 @@ def responder(
         if saida and saida[0] != "SAIDA_LONGA":
             status = "REVISAO_NECESSARIA"
             turno["citacoes"] = []
-        turno.update(status=status, resposta=resposta, guardrails=guardrails.descrever(acionados))
-        turno["requer_revisao_humana"] = turno["requer_revisao_humana"] or status == "REVISAO_NECESSARIA"
+        turno.update(
+            status=status, resposta=resposta, guardrails=guardrails.descrever(acionados)
+        )
+        turno["requer_revisao_humana"] = (
+            turno["requer_revisao_humana"] or status == "REVISAO_NECESSARIA"
+        )
         turno["latencia_ms"] = round((time.perf_counter() - inicio) * 1000, 1)
         tokens = [c for c in turno["chamadas"] if c.get("tokens_entrada") is not None]
         turno["metricas"] = {
-            "chamadas_api": len([c for c in turno["chamadas"] if c.get("status") != "LOCAL"]),
+            "chamadas_api": len(
+                [c for c in turno["chamadas"] if c.get("status") != "LOCAL"]
+            ),
             "tokens_entrada": sum(c["tokens_entrada"] for c in tokens),
             "tokens_saida": sum(c["tokens_saida"] or 0 for c in tokens),
-            "custo_usd_estimado": round(sum(c.get("custo_usd_estimado") or 0 for c in turno["chamadas"]), 7),
+            "custo_usd_estimado": round(
+                sum(c.get("custo_usd_estimado") or 0 for c in turno["chamadas"]), 7
+            ),
         }
         if registrar:
             memoria.registrar(sessao, turno)
@@ -243,7 +266,9 @@ def responder(
     turno["entrada"] = verificacao.texto
     acionados.extend(verificacao.acionados)
     if not verificacao.permitido:
-        turno["intencao"] = "FORA_DE_ESCOPO" if verificacao.codigo == "FORA_DE_ESCOPO" else None
+        turno["intencao"] = (
+            "FORA_DE_ESCOPO" if verificacao.codigo == "FORA_DE_ESCOPO" else None
+        )
         return concluir("BLOQUEADO", RESPOSTAS_BLOQUEIO[verificacao.codigo])
 
     api = cliente if cliente is not None else ClienteOpenAI(cfg)
@@ -254,7 +279,10 @@ def responder(
             bruto = api.chamar(
                 "roteador",
                 ROTEADOR,
-                json.dumps({"historico": historico, "mensagem_atual": verificacao.texto}, ensure_ascii=False),
+                json.dumps(
+                    {"historico": historico, "mensagem_atual": verificacao.texto},
+                    ensure_ascii=False,
+                ),
                 SCHEMA_ROTEADOR,
             )
             if bruto is None:
@@ -281,7 +309,9 @@ def responder(
 
         if decisao["intencao"] == "RESUMIR_LOTE":
             resultado = ferramentas.resumir_lote(lote or [])
-            turno["requer_revisao_humana"] = resultado.get("requer_revisao_humana", False)
+            turno["requer_revisao_humana"] = resultado.get(
+                "requer_revisao_humana", False
+            )
             return concluir(resultado["status"], resultado["resposta"])
 
         if decisao["intencao"] == "ANALISAR_OCORRENCIA":
@@ -289,36 +319,59 @@ def responder(
             turno["ocorrencia"] = resultado.get("ocorrencia")
             turno["trechos"] = resultado.get("trechos", [])
             turno["alertas"] = resultado.get("alertas", []) + resultado.get("erros", [])
-            turno["requer_revisao_humana"] = resultado.get("requer_revisao_humana", True)
+            turno["requer_revisao_humana"] = resultado.get(
+                "requer_revisao_humana", True
+            )
             if resultado.get("metricas"):
                 m = resultado["metricas"]
-                turno["chamadas"].append({
-                    "etapa": "pipeline_v3", "status": "OK", "modelo": m.get("modelo"),
-                    "latencia_ms": m.get("latencia_ms"), "tokens_entrada": m.get("tokens_entrada"),
-                    "tokens_saida": m.get("tokens_saida"), "custo_usd_estimado": None, "erro": None,
-                })
+                turno["chamadas"].append(
+                    {
+                        "etapa": "pipeline_v3",
+                        "status": "OK",
+                        "modelo": m.get("modelo"),
+                        "latencia_ms": m.get("latencia_ms"),
+                        "tokens_entrada": m.get("tokens_entrada"),
+                        "tokens_saida": m.get("tokens_saida"),
+                        "custo_usd_estimado": None,
+                        "erro": None,
+                    }
+                )
             status = _STATUS_TURNO.get(resultado["status"], resultado["status"])
             return concluir(status, _texto_ocorrencia(resultado))
 
         turno["pergunta_autonoma"] = decisao["pergunta_autonoma"]
-        resultado = ferramentas.consultar_manual(cfg, decisao["pergunta_autonoma"], offline=offline, cliente=api)
+        resultado = ferramentas.consultar_manual(
+            cfg, decisao["pergunta_autonoma"], offline=offline, cliente=api
+        )
         turno["citacoes"] = resultado["citacoes"]
         turno["trechos"] = resultado["trechos"]
-        turno["alertas"] = resultado["alertas"] + resultado["validacoes"].get("erros", [])
+        turno["alertas"] = resultado["alertas"] + resultado["validacoes"].get(
+            "erros", []
+        )
         turno["requer_revisao_humana"] = resultado["requer_revisao_humana"]
-        return concluir(_STATUS_TURNO.get(resultado["status"], resultado["status"]), _texto_consulta(resultado))
+        return concluir(
+            _STATUS_TURNO.get(resultado["status"], resultado["status"]),
+            _texto_consulta(resultado),
+        )
     except (ValueError, OSError) as erro:
         turno["alertas"].append(type(erro).__name__)
-        return concluir("ERRO_TECNICO", "Não consegui concluir este turno por uma falha técnica. Tente novamente.")
+        return concluir(
+            "ERRO_TECNICO",
+            "Não consegui concluir este turno por uma falha técnica. Tente novamente.",
+        )
     finally:
         turno["chamadas"] = _resumir_chamadas(api.chamadas) + turno["chamadas"]
         if "metricas" in turno:
-            tokens = [c for c in turno["chamadas"] if c.get("tokens_entrada") is not None]
+            tokens = [
+                c for c in turno["chamadas"] if c.get("tokens_entrada") is not None
+            ]
             turno["metricas"].update(
                 chamadas_api=len(turno["chamadas"]),
                 tokens_entrada=sum(c["tokens_entrada"] for c in tokens),
                 tokens_saida=sum(c["tokens_saida"] or 0 for c in tokens),
-                custo_usd_estimado=round(sum(c.get("custo_usd_estimado") or 0 for c in turno["chamadas"]), 7),
+                custo_usd_estimado=round(
+                    sum(c.get("custo_usd_estimado") or 0 for c in turno["chamadas"]), 7
+                ),
             )
         if cliente is None:
             api.fechar()

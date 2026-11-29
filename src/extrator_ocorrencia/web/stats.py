@@ -1,7 +1,13 @@
 """Estatísticas de um lote processado para os gráficos do painel."""
 
 GRAVIDADES = ["CRÍTICO", "ALTO", "MODERADO", "BAIXO"]
-DESTINOS = ["EXTRAIDO", "REVISAO_NECESSARIA", "BLOQUEADO", "SEM_OCORRENCIA", "ERRO_TECNICO"]
+DESTINOS = [
+    "EXTRAIDO",
+    "REVISAO_NECESSARIA",
+    "BLOQUEADO",
+    "SEM_OCORRENCIA",
+    "ERRO_TECNICO",
+]
 VERSOES = ["v1", "v2", "v3"]
 
 
@@ -35,14 +41,18 @@ def calcular_estatisticas(resultados: list[dict]) -> dict:
                 por_loja.setdefault(loja, {x: 0 for x in GRAVIDADES})[g] += 1
 
         for t in v3.get("trechos_rag") or []:
-            item = trechos.setdefault(t["id"], {"id": t["id"], "titulo": t.get("titulo", ""), "vezes": 0})
+            item = trechos.setdefault(
+                t["id"], {"id": t["id"], "titulo": t.get("titulo", ""), "vezes": 0}
+            )
             item["vezes"] += 1
 
         subs = v3.get("mascaramento") or []
         if subs:
             mensagens_mascaradas += 1
         for s in subs:
-            mascaramento[s.get("tipo", "outro")] = mascaramento.get(s.get("tipo", "outro"), 0) + 1
+            mascaramento[s.get("tipo", "outro")] = (
+                mascaramento.get(s.get("tipo", "outro"), 0) + 1
+            )
 
     versoes = {}
     for v in VERSOES:
@@ -52,7 +62,9 @@ def calcular_estatisticas(resultados: list[dict]) -> dict:
             "latencia_media_ms": _media([e.get("latencia_ms") or 0 for e in execs]),
             "tokens_entrada": sum(e.get("tokens_input") or 0 for e in execs),
             "tokens_saida": sum(e.get("tokens_output") or 0 for e in execs),
-            "json_parseado": sum(1 for e in execs if e.get("json_extraido") is not None),
+            "json_parseado": sum(
+                1 for e in execs if e.get("json_extraido") is not None
+            ),
         }
 
     return {

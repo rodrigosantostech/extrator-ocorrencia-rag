@@ -1,6 +1,7 @@
 """Cliente OpenAI centralizado."""
 
 import time
+
 from openai import OpenAI
 
 from . import settings
@@ -17,7 +18,9 @@ def chamar(
 ) -> dict:
     """Chama a API e retorna {'resposta': str, 'tokens_input': int, 'tokens_output': int, 'latencia_ms': float}."""
     modelo = modelo or settings.OPENAI_MODEL
-    temperatura = temperatura if temperatura is not None else settings.OPENAI_TEMPERATURE
+    temperatura = (
+        temperatura if temperatura is not None else settings.OPENAI_TEMPERATURE
+    )
 
     inicio = time.perf_counter()
     resposta = _cliente().chat.completions.create(

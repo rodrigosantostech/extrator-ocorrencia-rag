@@ -123,7 +123,9 @@ def criar_parser() -> Parser:
     servidor = comandos.add_parser(
         "servidor", help="Iniciar a interface web local (Flask) do pipeline v1/v2/v3."
     )
-    servidor.add_argument("--raiz", type=Path, default=None, help="Raiz do repositório.")
+    servidor.add_argument(
+        "--raiz", type=Path, default=None, help="Raiz do repositório."
+    )
     servidor.add_argument(
         "--porta", type=int, default=None, help="Porta do servidor (padrão: 5000)."
     )

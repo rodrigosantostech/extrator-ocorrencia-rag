@@ -1,7 +1,7 @@
 """Testes do modo offline (fixtures)."""
 
 import json
-import pytest
+
 from extrator_ocorrencia.fixtures import resposta_offline
 
 

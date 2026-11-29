@@ -4,7 +4,13 @@ import re
 
 from . import settings
 
-CAMPOS_OBRIGATORIOS = ["loja", "tipo_ocorrencia", "gravidade", "acao_necessaria", "responsavel_contato"]
+CAMPOS_OBRIGATORIOS = [
+    "loja",
+    "tipo_ocorrencia",
+    "gravidade",
+    "acao_necessaria",
+    "responsavel_contato",
+]
 CAMPOS_V3 = CAMPOS_OBRIGATORIOS + ["regra_consultada"]
 GRAVIDADES_VALIDAS = {"CRÍTICO", "ALTO", "MODERADO", "BAIXO"}
 CITACAO_MINIMA = 15
@@ -15,7 +21,9 @@ def _normalizar(texto: str) -> str:
     return re.sub(r"\s+", " ", texto).strip().lower()
 
 
-def verificar_citacao(regra: str | None, ids_recuperados: list[str] | None = None) -> dict:
+def verificar_citacao(
+    regra: str | None, ids_recuperados: list[str] | None = None
+) -> dict:
     """Confere se a citação é um trecho literal de um bloco do manual.
 
     Tipos: LITERAL, REFERENCIA_BLOCO (só identificador ou título), NAO_ENCONTRADA, AUSENTE.
@@ -31,22 +39,31 @@ def verificar_citacao(regra: str | None, ids_recuperados: list[str] | None = Non
 
     blocos = obter_indice().blocos
     referencia = re.match(r"^\[?(rag-\d+)\]?[\s:.\-–—]*", texto)
-    sem_id = texto[referencia.end():] if referencia else texto
-    segmentos = [s.strip(" .;,") for s in re.split(r"\s*(?:\[\.\.\.\]|\(\.\.\.\)|\.\.\.|…)\s*", sem_id)]
+    sem_id = texto[referencia.end() :] if referencia else texto
+    segmentos = [
+        s.strip(" .;,")
+        for s in re.split(r"\s*(?:\[\.\.\.\]|\(\.\.\.\)|\.\.\.|…)\s*", sem_id)
+    ]
     segmentos = [s for s in segmentos if s]
 
     def marcar(tipo: str, bloco_id: str) -> dict:
         recuperado = None if ids_recuperados is None else bloco_id in ids_recuperados
         return {"tipo": tipo, "bloco": bloco_id, "recuperado": recuperado}
 
-    if segmentos and len(sem_id) >= CITACAO_MINIMA and all(len(s) >= _SEGMENTO_MINIMO for s in segmentos):
+    if (
+        segmentos
+        and len(sem_id) >= CITACAO_MINIMA
+        and all(len(s) >= _SEGMENTO_MINIMO for s in segmentos)
+    ):
         for bloco in blocos:
             corpo = _normalizar(bloco.texto)
             if all(s in corpo for s in segmentos):
                 return marcar("LITERAL", bloco.id)
 
     for bloco in blocos:
-        if (referencia and referencia.group(1) == bloco.id.lower()) or sem_id == _normalizar(bloco.titulo):
+        if (
+            referencia and referencia.group(1) == bloco.id.lower()
+        ) or sem_id == _normalizar(bloco.titulo):
             return marcar("REFERENCIA_BLOCO", bloco.id)
 
     if len(texto) < CITACAO_MINIMA:
@@ -76,7 +93,9 @@ def gravidade_da_citacao(regra: str | None, bloco_id: str | None) -> str | None:
     return None
 
 
-def validar_extracao(dados: dict | None, versao: str = "v2", trechos_rag: list[dict] | None = None) -> dict:
+def validar_extracao(
+    dados: dict | None, versao: str = "v2", trechos_rag: list[dict] | None = None
+) -> dict:
     """Retorna {'valido': bool, 'erros': list[str], 'alertas': list[str]}; na v3, também 'citacao'."""
     erros: list[str] = []
     alertas: list[str] = []
@@ -96,9 +115,13 @@ def validar_extracao(dados: dict | None, versao: str = "v2", trechos_rag: list[d
         loja = re.sub(r"\s*\([^)]*\)\s*$", "", dados["loja"]).strip()
         if loja and loja != "NÃO INFORMADO":
             if loja not in settings.NOMES_LOJAS:
-                nomes_conhecidos = [n for n in settings.NOMES_LOJAS if _loja_parcial(loja, n)]
+                nomes_conhecidos = [
+                    n for n in settings.NOMES_LOJAS if _loja_parcial(loja, n)
+                ]
                 if nomes_conhecidos:
-                    alertas.append(f"LOJA_DIVERGENTE: '{loja}' pode ser '{nomes_conhecidos[0]}'")
+                    alertas.append(
+                        f"LOJA_DIVERGENTE: '{loja}' pode ser '{nomes_conhecidos[0]}'"
+                    )
                 else:
                     alertas.append(f"LOJA_INEXISTENTE: '{loja}'")
 
@@ -109,16 +132,28 @@ def validar_extracao(dados: dict | None, versao: str = "v2", trechos_rag: list[d
         if citacao["tipo"] == "AUSENTE":
             alertas.append("Citação do manual ausente ou muito curta")
         elif citacao["tipo"] == "REFERENCIA_BLOCO":
-            alertas.append(f"CITACAO_NAO_LITERAL: referência ao bloco {citacao['bloco']} sem trecho do manual")
+            alertas.append(
+                f"CITACAO_NAO_LITERAL: referência ao bloco {citacao['bloco']} sem trecho do manual"
+            )
         elif citacao["tipo"] == "NAO_ENCONTRADA":
-            alertas.append("CITACAO_NAO_ENCONTRADA: o texto citado não consta no manual")
+            alertas.append(
+                "CITACAO_NAO_ENCONTRADA: o texto citado não consta no manual"
+            )
         elif citacao["recuperado"] is False:
-            alertas.append(f"CITACAO_FORA_DO_CONTEXTO: trecho do bloco {citacao['bloco']}, que não foi recuperado")
+            alertas.append(
+                f"CITACAO_FORA_DO_CONTEXTO: trecho do bloco {citacao['bloco']}, que não foi recuperado"
+            )
         if citacao["tipo"] == "LITERAL":
-            citada = gravidade_da_citacao(str(dados["regra_consultada"]), citacao["bloco"])
+            citada = gravidade_da_citacao(
+                str(dados["regra_consultada"]), citacao["bloco"]
+            )
             citacao["gravidade_citada"] = citada
             atribuida = dados.get("gravidade")
-            citacao["coerente"] = None if citada is None or atribuida not in GRAVIDADES_VALIDAS else citada == atribuida
+            citacao["coerente"] = (
+                None
+                if citada is None or atribuida not in GRAVIDADES_VALIDAS
+                else citada == atribuida
+            )
             if citacao["coerente"] is False:
                 alertas.append(
                     f"CITACAO_INCOERENTE: o trecho citado ({citacao['bloco']}) trata de gravidade {citada}, "
@@ -146,7 +181,9 @@ def classificar_destino(resultado: dict) -> str:
     if json_ext is None:
         return "ERRO_TECNICO"
 
-    validacao = validar_extracao(json_ext, resultado.get("versao", "v2"), resultado.get("trechos_rag"))
+    validacao = validar_extracao(
+        json_ext, resultado.get("versao", "v2"), resultado.get("trechos_rag")
+    )
     if not validacao["valido"]:
         return "ERRO_TECNICO"
 

@@ -56,25 +56,31 @@ def consolidar_lote(resultados: list[dict]) -> dict:
         if responde_a:
             ocorrencia["vinculo"] = "explicito"
             ocorrencia["vinculo_ref"] = responde_a
-            revisao_humana.append({
-                "mensagem_id": msg_id,
-                "motivo": "Atualização/complemento de ocorrência anterior",
-                "referencia": responde_a,
-            })
+            revisao_humana.append(
+                {
+                    "mensagem_id": msg_id,
+                    "motivo": "Atualização/complemento de ocorrência anterior",
+                    "referencia": responde_a,
+                }
+            )
         else:
             # Vínculo candidato: mesma loja + mesmo tipo + janela de 30 min
             chave = f"{loja}|{tipo}".lower()
             vinculado = False
             if chave in grupos:
                 for anterior in grupos[chave]:
-                    if _dentro_janela(anterior.get("data_hora", ""), ocorrencia["data_hora"]):
+                    if _dentro_janela(
+                        anterior.get("data_hora", ""), ocorrencia["data_hora"]
+                    ):
                         ocorrencia["vinculo"] = "candidato"
                         ocorrencia["vinculo_ref"] = anterior["mensagem_id"]
-                        revisao_humana.append({
-                            "mensagem_id": msg_id,
-                            "motivo": "Possível duplicata (mesma loja, tipo e janela de 30min)",
-                            "referencia": anterior["mensagem_id"],
-                        })
+                        revisao_humana.append(
+                            {
+                                "mensagem_id": msg_id,
+                                "motivo": "Possível duplicata (mesma loja, tipo e janela de 30min)",
+                                "referencia": anterior["mensagem_id"],
+                            }
+                        )
                         vinculado = True
                         break
             if not vinculado:
@@ -103,7 +109,9 @@ def consolidar_lote(resultados: list[dict]) -> dict:
         "total_bloqueios": sum(1 for o in ocorrencias if o["destino"] == "BLOQUEADO"),
         "total_revisao": len(revisao_humana),
         "total_erros": sum(1 for o in ocorrencias if o["destino"] == "ERRO_TECNICO"),
-        "total_sem_ocorrencia": sum(1 for o in ocorrencias if o["destino"] == "SEM_OCORRENCIA"),
+        "total_sem_ocorrencia": sum(
+            1 for o in ocorrencias if o["destino"] == "SEM_OCORRENCIA"
+        ),
         "ocorrencias": ocorrencias,
         "por_loja": por_loja,
         "revisao_humana": revisao_humana,

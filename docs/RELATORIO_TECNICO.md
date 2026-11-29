@@ -57,7 +57,7 @@ O pipeline recebe mensagens por arquivo (`.txt` ou `.jsonl`) ou pela interface F
 | `validation.py` | Verificação de JSON, loja, gravidade e citação em código |
 | `consolidation.py` | Agrupamento por loja/período com vínculos explícitos e candidatos |
 | `report.py` | Geração de relatório HTML navegável em `results/` |
-| `agente/` | Agente conversacional na interface web: roteador, uma ferramenta por turno (consulta, análise v3 ou resumo do lote), memória curta e guard rails de entrada, roteamento e saída; sem benchmark próprio |
+| `agente/` | Agente conversacional na interface web: roteador, uma ferramenta por turno (consulta, análise v3 ou resumo do lote), memória curta e guard rails de entrada, roteamento e saída; roteador avaliado em 24 casos sintéticos (modelo 23/24; local 16/24) |
 | `extracao.py`, `assistente.py`, `rag.py`, `base.py` | Extração unitária e consulta ao manual (comandos `extrair` e `consultar`), com 189 trechos verificados por manifesto e Responses API; frente integrada em 28/11/2026, sem benchmark próprio |
 
 ### 2.3 Modelo
@@ -245,7 +245,7 @@ A v1 estabelece o baseline, a v2 resolve a estruturação e a v3 adiciona segura
 | API | OpenAI (gpt-4o-mini) |
 | RAG | scikit-learn (TF-IDF) |
 | Interface | Flask + HTML/CSS/JS |
-| Testes | pytest (183 testes sem API) |
+| Testes | pytest (189 testes sem API) |
 | Container | Podman/Docker (`python:3.12-slim`) |
 
 ### 7.2 Reprodução
@@ -254,7 +254,7 @@ A v1 estabelece o baseline, a v2 resolve a estruturação e a v3 adiciona segura
 py -3.12 -m venv .venv
 .\.venv\Scripts\pip.exe install -e ".[test]"
 Copy-Item .env.example .env   # adicionar OPENAI_API_KEY
-.\.venv\Scripts\python.exe -m pytest tests/ -v          # 183 testes
+.\.venv\Scripts\python.exe -m pytest tests/ -v          # 189 testes
 .\.venv\Scripts\python.exe -m extrator_ocorrencia.benchmark  # 16 casos
 .\.venv\Scripts\python.exe -m extrator_ocorrencia servidor  # interface web
 ```

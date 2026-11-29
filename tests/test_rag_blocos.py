@@ -1,7 +1,6 @@
 """Testes de recuperação RAG (TF-IDF)."""
 
-import pytest
-from extrator_ocorrencia.rag_blocos import obter_indice, buscar_trechos
+from extrator_ocorrencia.rag_blocos import buscar_trechos, obter_indice
 
 
 class TestIndiceRAG:

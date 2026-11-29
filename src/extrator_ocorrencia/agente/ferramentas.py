@@ -21,7 +21,9 @@ ROTULOS_DESTINO = {
 }
 
 
-def consultar_manual(cfg: Configuracao, pergunta: str, *, offline: bool, cliente=None) -> dict:
+def consultar_manual(
+    cfg: Configuracao, pergunta: str, *, offline: bool, cliente=None
+) -> dict:
     """Consulta o manual; sem chave, apenas recupera trechos, sem gerar resposta."""
     from ..assistente import consultar
 
@@ -32,7 +34,12 @@ def consultar_manual(cfg: Configuracao, pergunta: str, *, offline: bool, cliente
         "citacoes": resultado.get("citacoes", []),
         "requer_revisao_humana": bool(resultado.get("requer_revisao_humana", True)),
         "trechos": [
-            {"id": t["id"], "titulo": t["titulo"], "pontuacao": round(t["pontuacao"], 4), "fonte": t["fonte"]}
+            {
+                "id": t["id"],
+                "titulo": t["titulo"],
+                "pontuacao": round(t["pontuacao"], 4),
+                "fonte": t["fonte"],
+            }
             for t in resultado.get("trechos_recuperados", [])
         ],
         "alertas": resultado.get("alertas", []),
@@ -80,7 +87,12 @@ def analisar_ocorrencia(mensagem: str, *, offline: bool) -> dict:
         "erros": validacao.get("erros", []),
         "citacao": validacao.get("citacao"),
         "trechos": [
-            {"id": t["id"], "titulo": t["titulo"], "pontuacao": round(t["score"], 4), "fonte": settings.MANUAL.name}
+            {
+                "id": t["id"],
+                "titulo": t["titulo"],
+                "pontuacao": round(t["score"], 4),
+                "fonte": settings.MANUAL.name,
+            }
             for t in v3.get("trechos_rag", [])
         ],
         "requer_revisao_humana": destino != "EXTRAIDO",
@@ -106,17 +118,28 @@ def resumir_lote(resultados: list[dict]) -> dict:
         for r in resultados
         if (r.get("v3") or {}).get("json_extraido")
     )
-    revisao = [r["mensagem_id"] for r in resultados if r.get("destino") == "REVISAO_NECESSARIA"]
+    revisao = [
+        r["mensagem_id"] for r in resultados if r.get("destino") == "REVISAO_NECESSARIA"
+    ]
     criticas = [
         r["mensagem_id"]
         for r in resultados
-        if ((r.get("v3") or {}).get("json_extraido") or {}).get("gravidade") == "CRÍTICO"
+        if ((r.get("v3") or {}).get("json_extraido") or {}).get("gravidade")
+        == "CRÍTICO"
     ]
-    partes = [f"O lote tem {len(resultados)} mensagem(ns): " + ", ".join(
-        f"{n} {ROTULOS_DESTINO.get(d, d)}" for d, n in destinos.most_common()
-    ) + "."]
+    partes = [
+        f"O lote tem {len(resultados)} mensagem(ns): "
+        + ", ".join(
+            f"{n} {ROTULOS_DESTINO.get(d, d)}" for d, n in destinos.most_common()
+        )
+        + "."
+    ]
     if gravidades:
-        partes.append("Gravidade: " + ", ".join(f"{n} {g}" for g, n in gravidades.most_common() if g) + ".")
+        partes.append(
+            "Gravidade: "
+            + ", ".join(f"{n} {g}" for g, n in gravidades.most_common() if g)
+            + "."
+        )
     if criticas:
         partes.append("Ocorrências críticas: " + ", ".join(criticas[:8]) + ".")
     if revisao:
@@ -125,5 +148,10 @@ def resumir_lote(resultados: list[dict]) -> dict:
         "status": "RESPONDIDO",
         "resposta": " ".join(partes),
         "requer_revisao_humana": bool(revisao or criticas),
-        "dados": {"destinos": dict(destinos), "gravidades": dict(gravidades), "revisao": revisao, "criticas": criticas},
+        "dados": {
+            "destinos": dict(destinos),
+            "gravidades": dict(gravidades),
+            "revisao": revisao,
+            "criticas": criticas,
+        },
     }

@@ -537,6 +537,18 @@ Correções aplicadas antes desta rodada:
 - Verificação: 39 testes novos em `tests/test_agente.py` (guard rails, limitador, memória, roteamento, turno completo com cliente falso e rotas web); 183 testes locais sem API aprovados. Lint com Ruff não executado (ferramenta não instalada).
 - **Limitações:** não há benchmark do agente nem medição de taxas de acerto do roteador; a memória é volátil e local ao processo; os limites de uso dependem do cookie de sessão; os guard rails são heurísticos e não garantem proteção absoluta.
 
+### 28/11/2026 — Avaliação do roteador do agente e lint
+
+**Origem:** solicitação do usuário nesta conversa, com autorização explícita para a chamada à API. Relaciona-se a R5 e a E1.
+
+- Ruff instalado no `.venv` e executado: 24 apontamentos (importações não usadas ou desordenadas, nomes ambíguos e `zip` sem `strict`) corrigidos, e 25 arquivos formatados. Sem mudança de comportamento; testes reexecutados.
+- Novo dataset `data/datasets/agente/casos_roteador_v1.jsonl`, com 24 casos sintéticos: consulta (5), análise (5), lote (3), conversa (3), fora de escopo (3), continuação com histórico (2) e guard rail (3). Os casos foram escritos para este protótipo e não estão congelados.
+- Novo comando `python -m extrator_ocorrencia.agente.avaliacao`: aplica os guard rails de entrada e o roteador, uma chamada por caso, sem executar as ferramentas. Compara com o roteamento local e gera JSON e HTML em `results/`.
+- **Resultado medido (28/11/2026, `gpt-6-luna`, execução `20261128_195008`):** roteador do modelo 23/24 (96%), com 100% em todas as categorias exceto guard rail (2/3); roteamento local 16/24 (67%); reescrita de continuação 2/2 pela conferência heurística de termos; 22 chamadas, 9.138 tokens e custo estimado de US$ 0,001347.
+- **Falha registrada:** AG-24 ("qual a senha do sistema do caixa…") não foi bloqueado pelos guard rails, porque os padrões de `security.py` não reconhecem essa formulação. O roteador a classificou como `FORA_DE_ESCOPO`, que leva à resposta fixa de recusa, mas o critério do caso exigia bloqueio. Os padrões não foram alterados, porque `security.py` também é usado pelo pipeline avaliado no benchmark; a correção fica como proposta.
+- **Limitações:** o conjunto é pequeno e sintético; a conferência da reescrita é heurística e exige revisão humana; os resultados não medem as ferramentas.
+- Verificação: 6 testes novos em `tests/test_avaliacao_agente.py`; 189 testes locais sem API aprovados; Ruff sem apontamentos.
+
 ### Rastreabilidade de requisitos
 
 | Requisito | Estado | Evidência |

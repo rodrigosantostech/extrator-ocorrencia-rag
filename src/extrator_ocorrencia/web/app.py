@@ -8,17 +8,23 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
-from flask import Flask, Response, render_template, request, jsonify, send_file, session
+from flask import Flask, Response, jsonify, render_template, request, send_file, session
 
 from .. import settings
 from ..agente import MemoriaConversas, responder
-from ..agente.guardrails import DESCRICOES, LIMITE_CARACTERES, LIMITE_TURNOS_POR_MINUTO, LIMITE_TURNOS_POR_SESSAO, LimitadorTaxa
+from ..agente.guardrails import (
+    DESCRICOES,
+    LIMITE_CARACTERES,
+    LIMITE_TURNOS_POR_MINUTO,
+    LIMITE_TURNOS_POR_SESSAO,
+    LimitadorTaxa,
+)
 from ..agente.relatorio import gerar_relatorio_conversa
-from ..consolidation import consolidar_lote, calcular_score
+from ..consolidation import consolidar_lote
 from ..fixtures import resposta_offline
 from ..masking import mascarar
 from ..report import gerar_relatorio_html
-from ..validation import validar_extracao, classificar_destino
+from ..validation import classificar_destino, validar_extracao
 from .stats import calcular_estatisticas
 
 app = Flask(
@@ -58,6 +64,7 @@ def _importar_pipeline():
     if settings.MODO_OFFLINE:
         return None
     from ..pipeline import extrair_v1, extrair_v2, extrair_v3
+
     return extrair_v1, extrair_v2, extrair_v3
 
 
@@ -69,13 +76,15 @@ def _parsear_whatsapp(texto: str) -> list[dict]:
     )
     mensagens = []
     for i, m in enumerate(padrao.finditer(texto), 1):
-        mensagens.append({
-            "mensagem_id": f"MSG-{i:04d}",
-            "data_hora": m.group(1),
-            "remetente": m.group(2).strip(),
-            "texto": m.group(3).strip(),
-            "responde_a": None,
-        })
+        mensagens.append(
+            {
+                "mensagem_id": f"MSG-{i:04d}",
+                "data_hora": m.group(1),
+                "remetente": m.group(2).strip(),
+                "texto": m.group(3).strip(),
+                "responde_a": None,
+            }
+        )
     return mensagens
 
 
@@ -88,13 +97,17 @@ def _parsear_jsonl(texto: str) -> list[dict]:
             continue
         try:
             obj = json.loads(linha)
-            mensagens.append({
-                "mensagem_id": obj.get("mensagem_id", f"MSG-{len(mensagens)+1:04d}"),
-                "data_hora": obj.get("data_hora", ""),
-                "remetente": obj.get("remetente", ""),
-                "texto": obj.get("texto", obj.get("mensagem", "")),
-                "responde_a": obj.get("responde_a"),
-            })
+            mensagens.append(
+                {
+                    "mensagem_id": obj.get(
+                        "mensagem_id", f"MSG-{len(mensagens) + 1:04d}"
+                    ),
+                    "data_hora": obj.get("data_hora", ""),
+                    "remetente": obj.get("remetente", ""),
+                    "texto": obj.get("texto", obj.get("mensagem", "")),
+                    "responde_a": obj.get("responde_a"),
+                }
+            )
         except json.JSONDecodeError:
             continue
     return mensagens
@@ -125,7 +138,9 @@ def _processar_mensagem(msg: dict) -> dict:
         "destino": destino_v3,
         "extracao": v3,
         "validacao_v2": validar_extracao(v2.get("json_extraido"), "v2"),
-        "validacao_v3": validar_extracao(v3.get("json_extraido"), "v3", v3.get("trechos_rag")),
+        "validacao_v3": validar_extracao(
+            v3.get("json_extraido"), "v3", v3.get("trechos_rag")
+        ),
     }
 
 
@@ -134,15 +149,26 @@ def _processar_seguro(msg: dict) -> dict:
     try:
         return _processar_mensagem(msg)
     except Exception as e:
-        falha = {"resposta_bruta": f"ERRO: {type(e).__name__}", "json_extraido": None,
-                 "tokens_input": 0, "tokens_output": 0, "latencia_ms": 0,
-                 "modelo": settings.OPENAI_MODEL, "mascaramento": []}
+        falha = {
+            "resposta_bruta": f"ERRO: {type(e).__name__}",
+            "json_extraido": None,
+            "tokens_input": 0,
+            "tokens_output": 0,
+            "latencia_ms": 0,
+            "modelo": settings.OPENAI_MODEL,
+            "mascaramento": [],
+        }
         return {
             **msg,
             "texto_mascarado": mascarar(msg["texto"])[0],
             "v1": {"versao": "v1", **falha},
             "v2": {"versao": "v2", **falha},
-            "v3": {"versao": "v3", "status": "ERRO_TECNICO", "trechos_rag": [], **falha},
+            "v3": {
+                "versao": "v3",
+                "status": "ERRO_TECNICO",
+                "trechos_rag": [],
+                **falha,
+            },
             "destino": "ERRO_TECNICO",
             "extracao": {"json_extraido": None},
             "validacao_v2": validar_extracao(None, "v2"),
@@ -163,13 +189,15 @@ def _ler_mensagens() -> list[dict]:
         lote = _parsear_whatsapp(texto_direto)
         if lote:
             return lote
-        return [{
-            "mensagem_id": "MSG-0001",
-            "data_hora": datetime.now().strftime("%d/%m/%Y %H:%M"),
-            "remetente": "Usuário",
-            "texto": texto_direto,
-            "responde_a": None,
-        }]
+        return [
+            {
+                "mensagem_id": "MSG-0001",
+                "data_hora": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                "remetente": "Usuário",
+                "texto": texto_direto,
+                "responde_a": None,
+            }
+        ]
     return []
 
 
@@ -199,11 +227,13 @@ def processar():
     resultados = [_processar_seguro(msg) for msg in mensagens]
     consolidado = _guardar_sessao(resultados)
 
-    return jsonify({
-        "total": len(resultados),
-        "consolidado": consolidado,
-        "resultados": resultados,
-    })
+    return jsonify(
+        {
+            "total": len(resultados),
+            "consolidado": consolidado,
+            "resultados": resultados,
+        }
+    )
 
 
 @app.route("/processar/fluxo", methods=["POST"])
@@ -220,19 +250,28 @@ def processar_fluxo():
             r = _processar_seguro(msg)
             resultados.append(r)
             dados = r["v3"].get("json_extraido") or {}
-            yield json.dumps({
-                "tipo": "progresso",
-                "indice": i,
-                "mensagem_id": r["mensagem_id"],
-                "destino": r["destino"],
-                "gravidade": dados.get("gravidade"),
-                "loja": dados.get("loja"),
-            }, ensure_ascii=False) + "\n"
+            yield (
+                json.dumps(
+                    {
+                        "tipo": "progresso",
+                        "indice": i,
+                        "mensagem_id": r["mensagem_id"],
+                        "destino": r["destino"],
+                        "gravidade": dados.get("gravidade"),
+                        "loja": dados.get("loja"),
+                    },
+                    ensure_ascii=False,
+                )
+                + "\n"
+            )
         consolidado = _guardar_sessao(resultados)
         yield json.dumps({"tipo": "fim", "resumo": _resumo(consolidado)}) + "\n"
 
-    return Response(gerar(), mimetype="application/x-ndjson",
-                    headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+    return Response(
+        gerar(),
+        mimetype="application/x-ndjson",
+        headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"},
+    )
 
 
 @app.route("/dashboard")
@@ -241,7 +280,9 @@ def dashboard():
         "dashboard.html",
         consolidado=_consolidado_sessao,
         resultados=_resultados_sessao,
-        estatisticas=calcular_estatisticas(_resultados_sessao) if _resultados_sessao else None,
+        estatisticas=calcular_estatisticas(_resultados_sessao)
+        if _resultados_sessao
+        else None,
     )
 
 
@@ -250,23 +291,40 @@ def comparacao():
     return render_template(
         "comparison.html",
         resultados=_resultados_sessao,
-        estatisticas=calcular_estatisticas(_resultados_sessao) if _resultados_sessao else None,
+        estatisticas=calcular_estatisticas(_resultados_sessao)
+        if _resultados_sessao
+        else None,
     )
 
 
 @app.route("/detalhe/<msg_id>")
 def detalhe(msg_id: str):
-    indice = next((i for i, r in enumerate(_resultados_sessao) if r["mensagem_id"] == msg_id), None)
+    indice = next(
+        (i for i, r in enumerate(_resultados_sessao) if r["mensagem_id"] == msg_id),
+        None,
+    )
     if indice is None:
-        return render_template("vazio.html", titulo="Mensagem não encontrada",
-                               texto="Esta mensagem não faz parte do lote em memória."), 404
-    oc = next((o for o in (_consolidado_sessao or {}).get("ocorrencias", []) if o["mensagem_id"] == msg_id), {})
+        return render_template(
+            "vazio.html",
+            titulo="Mensagem não encontrada",
+            texto="Esta mensagem não faz parte do lote em memória.",
+        ), 404
+    oc = next(
+        (
+            o
+            for o in (_consolidado_sessao or {}).get("ocorrencias", [])
+            if o["mensagem_id"] == msg_id
+        ),
+        {},
+    )
     return render_template(
         "detail.html",
         resultado=_resultados_sessao[indice],
         ocorrencia=oc,
         anterior=_resultados_sessao[indice - 1]["mensagem_id"] if indice > 0 else None,
-        proximo=_resultados_sessao[indice + 1]["mensagem_id"] if indice + 1 < len(_resultados_sessao) else None,
+        proximo=_resultados_sessao[indice + 1]["mensagem_id"]
+        if indice + 1 < len(_resultados_sessao)
+        else None,
         posicao=indice + 1,
     )
 
@@ -274,8 +332,11 @@ def detalhe(msg_id: str):
 @app.route("/relatorio")
 def relatorio():
     if not _resultados_sessao:
-        return render_template("vazio.html", titulo="Nenhum resultado para o relatório",
-                               texto="Processe um lote de mensagens antes de gerar o relatório HTML."), 400
+        return render_template(
+            "vazio.html",
+            titulo="Nenhum resultado para o relatório",
+            texto="Processe um lote de mensagens antes de gerar o relatório HTML.",
+        ), 400
     caminho = gerar_relatorio_html(_resultados_sessao, _consolidado_sessao)
     return send_file(caminho, mimetype="text/html")
 
@@ -289,7 +350,9 @@ def _sessao_agente(nova: bool = False) -> str:
 def _requisicao_confiavel() -> bool:
     """Aceita apenas JSON da própria origem (mitiga envio forjado por outros sites)."""
     origem = request.headers.get("Origin")
-    return request.is_json and (origem is None or urlparse(origem).netloc == request.host)
+    return request.is_json and (
+        origem is None or urlparse(origem).netloc == request.host
+    )
 
 
 @app.route("/agente")
@@ -317,8 +380,16 @@ def agente_mensagem():
     if not isinstance(texto, str):
         return jsonify({"erro": "Campo texto ausente."}), 400
     if _limitador_global.registrar("global"):
-        return jsonify({"erro": "Limite global de uso atingido. Aguarde um minuto."}), 429
-    turno = responder(texto, _sessao_agente(), _memoria_agente, _limitador_agente, lote=_resultados_sessao)
+        return jsonify(
+            {"erro": "Limite global de uso atingido. Aguarde um minuto."}
+        ), 429
+    turno = responder(
+        texto,
+        _sessao_agente(),
+        _memoria_agente,
+        _limitador_agente,
+        lote=_resultados_sessao,
+    )
     return jsonify(turno)
 
 
@@ -335,20 +406,25 @@ def agente_reiniciar():
 def agente_relatorio():
     turnos = _memoria_agente.turnos(_sessao_agente())
     if not turnos:
-        return render_template("vazio.html", titulo="Nenhuma conversa para o relatório",
-                               texto="Converse com o agente antes de gerar o relatório da conversa."), 400
+        return render_template(
+            "vazio.html",
+            titulo="Nenhuma conversa para o relatório",
+            texto="Converse com o agente antes de gerar o relatório da conversa.",
+        ), 400
     caminho = gerar_relatorio_conversa(turnos, settings.RESULTADOS)
     return send_file(caminho, mimetype="text/html")
 
 
 @app.route("/api/status")
 def api_status():
-    return jsonify({
-        "modo_offline": settings.MODO_OFFLINE,
-        "modelo": settings.OPENAI_MODEL,
-        "total_resultados": len(_resultados_sessao),
-        "consolidado": _consolidado_sessao is not None,
-    })
+    return jsonify(
+        {
+            "modo_offline": settings.MODO_OFFLINE,
+            "modelo": settings.OPENAI_MODEL,
+            "total_resultados": len(_resultados_sessao),
+            "consolidado": _consolidado_sessao is not None,
+        }
+    )
 
 
 def run():

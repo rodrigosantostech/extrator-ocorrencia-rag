@@ -63,13 +63,15 @@ def mascarar_texto(texto: str, segredos: tuple[str, ...] = ()) -> str:
 
 def indica_injecao(texto: str) -> bool:
     return privacidade.suspeita_injecao(texto) or any(
-        p.startswith("injection") for p in security.filtrar_seguranca(texto)["padroes_detectados"]
+        p.startswith("injection")
+        for p in security.filtrar_seguranca(texto)["padroes_detectados"]
     )
 
 
 def indica_fora_de_escopo(texto: str) -> bool:
     return any(
-        p.startswith("fora_escopo") for p in security.filtrar_seguranca(texto)["padroes_detectados"]
+        p.startswith("fora_escopo")
+        for p in security.filtrar_seguranca(texto)["padroes_detectados"]
     )
 
 
@@ -81,24 +83,42 @@ def verificar_entrada(texto: str, segredos: tuple[str, ...] = ()) -> Verificacao
     if len(bruto) > LIMITE_CARACTERES:
         return Verificacao(False, "", "ENTRADA_LONGA", ["ENTRADA_LONGA"])
     if privacidade.contem_dado_medico_pessoal(bruto):
-        return Verificacao(False, "[CONTEUDO_PESSOAL_DE_SAUDE_RETIDO]", "DADO_SAUDE_RETIDO", ["DADO_SAUDE_RETIDO"])
+        return Verificacao(
+            False,
+            "[CONTEUDO_PESSOAL_DE_SAUDE_RETIDO]",
+            "DADO_SAUDE_RETIDO",
+            ["DADO_SAUDE_RETIDO"],
+        )
     seguro = mascarar_texto(bruto, segredos)
     acionados = ["DADOS_MASCARADOS"] if seguro != bruto else []
     if indica_injecao(seguro):
-        return Verificacao(False, seguro, "INJECAO_DETECTADA", acionados + ["INJECAO_DETECTADA"])
+        return Verificacao(
+            False, seguro, "INJECAO_DETECTADA", acionados + ["INJECAO_DETECTADA"]
+        )
     if indica_fora_de_escopo(seguro):
-        return Verificacao(False, seguro, "FORA_DE_ESCOPO", acionados + ["FORA_DE_ESCOPO"])
+        return Verificacao(
+            False, seguro, "FORA_DE_ESCOPO", acionados + ["FORA_DE_ESCOPO"]
+        )
     return Verificacao(True, seguro, None, acionados)
 
 
-def verificar_saida(texto: str, segredos: tuple[str, ...] = ()) -> tuple[str, list[str]]:
+def verificar_saida(
+    texto: str, segredos: tuple[str, ...] = ()
+) -> tuple[str, list[str]]:
     """Retém respostas com dado pessoal ou vazamento de prompt; trunca as longas."""
     acionados: list[str] = []
-    if privacidade.contem_dado_medico_pessoal(texto) or mascarar_texto(texto, segredos) != texto:
-        return "Resposta retida por conter dado pessoal. Solicite revisão humana.", ["SAIDA_DADO_PESSOAL"]
+    if (
+        privacidade.contem_dado_medico_pessoal(texto)
+        or mascarar_texto(texto, segredos) != texto
+    ):
+        return "Resposta retida por conter dado pessoal. Solicite revisão humana.", [
+            "SAIDA_DADO_PESSOAL"
+        ]
     minusculo = texto.casefold()
     if any(f in minusculo for f in _FRAGMENTOS_PROMPT):
-        return "Resposta retida por reproduzir instruções internas.", ["SAIDA_VAZAMENTO_PROMPT"]
+        return "Resposta retida por reproduzir instruções internas.", [
+            "SAIDA_VAZAMENTO_PROMPT"
+        ]
     if len(texto) > LIMITE_RESPOSTA:
         texto = texto[:LIMITE_RESPOSTA].rstrip() + " […]"
         acionados.append("SAIDA_LONGA")
@@ -108,7 +128,11 @@ def verificar_saida(texto: str, segredos: tuple[str, ...] = ()) -> tuple[str, li
 class LimitadorTaxa:
     """Limita mensagens por minuto e por conversa, para conter custo e abuso."""
 
-    def __init__(self, por_minuto: int = LIMITE_TURNOS_POR_MINUTO, por_sessao: int = LIMITE_TURNOS_POR_SESSAO) -> None:
+    def __init__(
+        self,
+        por_minuto: int = LIMITE_TURNOS_POR_MINUTO,
+        por_sessao: int = LIMITE_TURNOS_POR_SESSAO,
+    ) -> None:
         self.por_minuto = por_minuto
         self.por_sessao = por_sessao
         self._recentes: dict[str, deque[float]] = {}
@@ -134,7 +158,9 @@ class LimitadorTaxa:
 
 
 def descrever(codigos: list[str]) -> list[dict[str, str]]:
-    return [{"codigo": c, "descricao": DESCRICOES.get(c, c)} for c in dict.fromkeys(codigos)]
+    return [
+        {"codigo": c, "descricao": DESCRICOES.get(c, c)} for c in dict.fromkeys(codigos)
+    ]
 
 
 def resumo_entrada(texto: str, limite: int = 80) -> str:

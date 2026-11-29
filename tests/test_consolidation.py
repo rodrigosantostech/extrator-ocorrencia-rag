@@ -1,6 +1,5 @@
 """Testes de consolidação de lote."""
 
-import pytest
 from extrator_ocorrencia.consolidation import consolidar_lote
 
 

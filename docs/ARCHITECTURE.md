@@ -252,5 +252,5 @@ Adicionado em 28/11/2026. Conversa com memória curta sobre o manual e as ocorr�
 
 **Interface.** Rotas `/agente`, `/agente/mensagem` (POST JSON da própria origem), `/agente/reiniciar` e `/agente/relatorio`. A sessão usa cookie `HttpOnly` e `SameSite=Strict`; a página monta todo texto vindo do agente com `textContent`.
 
-**Limitações.** A memória se perde ao reiniciar o servidor e não é compartilhada entre processos. Os limites de uso são por cookie: reiniciar a conversa cria nova sessão, e o limite global por minuto é a contenção de custo restante. O agente não tem benchmark próprio.
+**Limitações.** A memória se perde ao reiniciar o servidor e não é compartilhada entre processos. Os limites de uso são por cookie: reiniciar a conversa cria nova sessão, e o limite global por minuto é a contenção de custo restante. A avaliação do roteador (`agente/avaliacao.py`) mede apenas guard rails de entrada e roteamento, sem executar as ferramentas.
 

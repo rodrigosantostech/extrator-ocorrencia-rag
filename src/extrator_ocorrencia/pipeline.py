@@ -1,14 +1,11 @@
 """Pipeline de extração: v1, v2 e v3."""
 
 import json
-import time
 
-from . import settings
 from .llm import chamar
 from .masking import mascarar
 from .rag_blocos import buscar_trechos
 from .security import filtrar_seguranca
-from .validation import validar_extracao
 
 PROMPT_V1 = (
     "Extraia as ocorrências e problemas da mensagem abaixo "
@@ -20,24 +17,24 @@ PROMPT_V2_SYSTEM = (
     "Sua função é receber relatos informais de gerentes de loja "
     "e extrair os dados em formato JSON estrito.\n\n"
     "Formato obrigatório de saída (somente o JSON, sem markdown e sem texto antes ou depois):\n"
-    '{\n'
+    "{\n"
     '  "loja": "Nome ou número da loja ou NÃO INFORMADO",\n'
     '  "tipo_ocorrencia": "Resumo em 3 a 5 palavras",\n'
     '  "gravidade": "CRÍTICO | ALTO | MODERADO | BAIXO",\n'
     '  "acao_necessaria": "O que precisa ser feito",\n'
     '  "responsavel_contato": "Nome citado ou NÃO INFORMADO"\n'
-    '}\n\n'
+    "}\n\n"
     "Exemplo (Few-Shot):\n"
     'Mensagem: "Oi pessoal, aqui na Loja 01 Centro a câmara de geladeiras de insulina '
     'parou de funcionar agora à noite, Mariana já chamou o técnico mas precisa de apoio urgente!"\n'
     "Saída:\n"
-    '{\n'
+    "{\n"
     '  "loja": "Loja 01 - Centro",\n'
     '  "tipo_ocorrencia": "Queda da câmara fria de insulina",\n'
     '  "gravidade": "CRÍTICO",\n'
     '  "acao_necessaria": "Acionar suporte emergencial e coordenador",\n'
     '  "responsavel_contato": "Mariana"\n'
-    '}'
+    "}"
 )
 
 PROMPT_V3A = (
@@ -60,14 +57,14 @@ PROMPT_V3B_SYSTEM = (
     "que justifique a gravidade. Não escreva o identificador nem o título do bloco "
     "(por exemplo, RAG-03 ou GRAVIDADE ALTO), não resuma e não altere o texto.\n"
     "4. Retorne a resposta em formato JSON estrito:\n"
-    '{{\n'
+    "{{\n"
     '  "loja": "string",\n'
     '  "tipo_ocorrencia": "string",\n'
     '  "gravidade": "CRÍTICO | ALTO | MODERADO | BAIXO",\n'
     '  "acao_necessaria": "string",\n'
     '  "responsavel_contato": "string",\n'
     '  "regra_consultada": "Frase copiada literalmente do contexto recuperado"\n'
-    '}}'
+    "}}"
 )
 
 
@@ -83,7 +80,7 @@ def _extrair_json(texto: str) -> dict | None:
     if inicio == -1 or fim == -1:
         return None
     try:
-        return json.loads(texto[inicio:fim + 1])
+        return json.loads(texto[inicio : fim + 1])
     except json.JSONDecodeError:
         return None
 
@@ -108,10 +105,15 @@ def extrair_v1(mensagem: str) -> dict:
 def extrair_v2(mensagem: str) -> dict:
     """Persona + few-shot + JSON estruturado."""
     texto_mascarado, subs = mascarar(mensagem)
-    resultado = chamar([
-        {"role": "system", "content": PROMPT_V2_SYSTEM},
-        {"role": "user", "content": f"Agora analise esta mensagem:\n{texto_mascarado}"},
-    ])
+    resultado = chamar(
+        [
+            {"role": "system", "content": PROMPT_V2_SYSTEM},
+            {
+                "role": "user",
+                "content": f"Agora analise esta mensagem:\n{texto_mascarado}",
+            },
+        ]
+    )
     return {
         "versao": "v2",
         "resposta_bruta": resultado["resposta"],
@@ -159,10 +161,12 @@ def extrair_v3(mensagem: str) -> dict:
         f"[{t.bloco.id}] {t.bloco.titulo}\n{t.bloco.texto}" for t in trechos
     )
     prompt_3b = PROMPT_V3B_SYSTEM.format(contexto_rag=contexto_rag)
-    resultado_3b = chamar([
-        {"role": "system", "content": prompt_3b},
-        {"role": "user", "content": f"<msg>\n{texto_mascarado}\n</msg>"},
-    ])
+    resultado_3b = chamar(
+        [
+            {"role": "system", "content": prompt_3b},
+            {"role": "user", "content": f"<msg>\n{texto_mascarado}\n</msg>"},
+        ]
+    )
 
     return {
         "versao": "v3",

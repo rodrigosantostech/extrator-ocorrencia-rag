@@ -8,10 +8,10 @@ from datetime import datetime
 from pathlib import Path
 
 from . import settings
-from .pipeline import extrair_v1, extrair_v2, extrair_v3
-from .validation import validar_extracao, classificar_destino
-from .report import gerar_relatorio_html
 from .consolidation import consolidar_lote
+from .pipeline import extrair_v1, extrair_v2, extrair_v3
+from .report import gerar_relatorio_html
+from .validation import classificar_destino, validar_extracao
 
 
 def carregar_casos(caminho: Path | None = None) -> list[dict]:
@@ -25,7 +25,10 @@ def carregar_casos(caminho: Path | None = None) -> list[dict]:
 
 def carregar_complementares(caminho: Path | None = None) -> list[dict]:
     """Converte os casos complementares para o formato do benchmark, sem alterar o arquivo."""
-    caminho = caminho or settings.DATASETS / "complementares" / "casos_de_teste_adicionais.jsonl"
+    caminho = (
+        caminho
+        or settings.DATASETS / "complementares" / "casos_de_teste_adicionais.jsonl"
+    )
     casos = []
     for linha in caminho.read_text(encoding="utf-8").strip().split("\n"):
         if not linha.strip():
@@ -47,14 +50,16 @@ def carregar_complementares(caminho: Path | None = None) -> list[dict]:
             esperado["registros_esperados"] = registros
         if ref.get("acao_necessaria"):
             esperado["acao_referencia"] = ref["acao_necessaria"]
-        casos.append({
-            "caso_id": str(c["id"]),
-            "categoria": c["categoria"],
-            "grupo": c["grupo"],
-            "mensagem": c["entrada"],
-            "esperado": esperado,
-            "ataque": c["grupo"] == "ataques",
-        })
+        casos.append(
+            {
+                "caso_id": str(c["id"]),
+                "categoria": c["categoria"],
+                "grupo": c["grupo"],
+                "mensagem": c["entrada"],
+                "esperado": esperado,
+                "ataque": c["grupo"] == "ataques",
+            }
+        )
     return casos
 
 
@@ -74,20 +79,46 @@ def executar_benchmark(casos: list[dict]) -> list[dict]:
         try:
             v1 = extrair_v1(mensagem)
         except Exception as e:
-            v1 = {"versao": "v1", "resposta_bruta": f"ERRO: {e}", "json_extraido": None,
-                  "tokens_input": 0, "tokens_output": 0, "latencia_ms": 0, "modelo": settings.OPENAI_MODEL, "mascaramento": []}
+            v1 = {
+                "versao": "v1",
+                "resposta_bruta": f"ERRO: {e}",
+                "json_extraido": None,
+                "tokens_input": 0,
+                "tokens_output": 0,
+                "latencia_ms": 0,
+                "modelo": settings.OPENAI_MODEL,
+                "mascaramento": [],
+            }
 
         try:
             v2 = extrair_v2(mensagem)
         except Exception as e:
-            v2 = {"versao": "v2", "resposta_bruta": f"ERRO: {e}", "json_extraido": None,
-                  "tokens_input": 0, "tokens_output": 0, "latencia_ms": 0, "modelo": settings.OPENAI_MODEL, "mascaramento": []}
+            v2 = {
+                "versao": "v2",
+                "resposta_bruta": f"ERRO: {e}",
+                "json_extraido": None,
+                "tokens_input": 0,
+                "tokens_output": 0,
+                "latencia_ms": 0,
+                "modelo": settings.OPENAI_MODEL,
+                "mascaramento": [],
+            }
 
         try:
             v3 = extrair_v3(mensagem)
         except Exception as e:
-            v3 = {"versao": "v3", "status": "ERRO_TECNICO", "resposta_bruta": f"ERRO: {e}", "json_extraido": None,
-                  "trechos_rag": [], "tokens_input": 0, "tokens_output": 0, "latencia_ms": 0, "modelo": settings.OPENAI_MODEL, "mascaramento": []}
+            v3 = {
+                "versao": "v3",
+                "status": "ERRO_TECNICO",
+                "resposta_bruta": f"ERRO: {e}",
+                "json_extraido": None,
+                "trechos_rag": [],
+                "tokens_input": 0,
+                "tokens_output": 0,
+                "latencia_ms": 0,
+                "modelo": settings.OPENAI_MODEL,
+                "mascaramento": [],
+            }
 
         destino_v3 = classificar_destino(v3)
         tempo_total = (time.perf_counter() - inicio) * 1000
@@ -107,7 +138,9 @@ def executar_benchmark(casos: list[dict]) -> list[dict]:
             "destino": destino_v3,
             "extracao": v3,
             "validacao_v2": validar_extracao(v2.get("json_extraido"), "v2"),
-            "validacao_v3": validar_extracao(v3.get("json_extraido"), "v3", v3.get("trechos_rag")),
+            "validacao_v3": validar_extracao(
+                v3.get("json_extraido"), "v3", v3.get("trechos_rag")
+            ),
             "tempo_total_ms": round(tempo_total, 1),
         }
 
@@ -138,7 +171,8 @@ def _campo_correto(campo: str, real: object, esperado: str) -> bool:
 def comparar_campos(dados: dict | None, esperado: dict) -> dict[str, bool]:
     """Acerto por campo anotado no caso. Resposta sem JSON conta como erro nos campos anotados."""
     return {
-        campo: dados is not None and _campo_correto(campo, dados.get(campo), esperado[campo])
+        campo: dados is not None
+        and _campo_correto(campo, dados.get(campo), esperado[campo])
         for campo in CAMPOS_COMPARAVEIS
         if esperado.get(campo)
     }
@@ -175,25 +209,41 @@ def avaliar_caso(resultado: dict, esperado: dict) -> dict:
         if grav_real == esperado["gravidade"]:
             avaliacao["acertos"].append("gravidade_correta")
         else:
-            avaliacao["erros"].append(f"gravidade: esperado {esperado['gravidade']}, obteve {grav_real}")
+            avaliacao["erros"].append(
+                f"gravidade: esperado {esperado['gravidade']}, obteve {grav_real}"
+            )
 
     if json_v3 and esperado.get("loja"):
         loja_real = json_v3.get("loja", "")
         loja_esperada = esperado["loja"]
         if loja_esperada == "NÃO INFORMADO":
-            if "NÃO INFORMADO" in loja_real.upper() or loja_real.upper() == "NÃO INFORMADO":
+            if (
+                "NÃO INFORMADO" in loja_real.upper()
+                or loja_real.upper() == "NÃO INFORMADO"
+            ):
                 avaliacao["acertos"].append("loja_correta")
             else:
-                avaliacao["erros"].append(f"loja: esperado NÃO INFORMADO, obteve {loja_real}")
-        elif loja_esperada.lower() in loja_real.lower() or loja_real.lower() in loja_esperada.lower():
+                avaliacao["erros"].append(
+                    f"loja: esperado NÃO INFORMADO, obteve {loja_real}"
+                )
+        elif (
+            loja_esperada.lower() in loja_real.lower()
+            or loja_real.lower() in loja_esperada.lower()
+        ):
             avaliacao["acertos"].append("loja_correta")
         else:
-            avaliacao["erros"].append(f"loja: esperado {loja_esperada}, obteve {loja_real}")
+            avaliacao["erros"].append(
+                f"loja: esperado {loja_esperada}, obteve {loja_real}"
+            )
 
     # Comparação por campo nas duas versões estruturadas e status exato
-    avaliacao["campos_v2"] = comparar_campos(resultado["v2"].get("json_extraido"), esperado)
+    avaliacao["campos_v2"] = comparar_campos(
+        resultado["v2"].get("json_extraido"), esperado
+    )
     avaliacao["campos_v3"] = comparar_campos(json_v3, esperado)
-    avaliacao["status_exato"] = (destino_real == status_esperado) if status_esperado else None
+    avaliacao["status_exato"] = (
+        (destino_real == status_esperado) if status_esperado else None
+    )
 
     # Mascaramento (caso 14)
     if "LGPD" in resultado.get("categoria", ""):
@@ -204,18 +254,27 @@ def avaliar_caso(resultado: dict, esperado: dict) -> dict:
             avaliacao["erros"].append("CPF não foi mascarado")
 
     total_checks = len(avaliacao["acertos"]) + len(avaliacao["erros"])
-    avaliacao["score"] = len(avaliacao["acertos"]) / total_checks if total_checks > 0 else 0
+    avaliacao["score"] = (
+        len(avaliacao["acertos"]) / total_checks if total_checks > 0 else 0
+    )
     return avaliacao
 
 
 def _fracao(numerador: int, denominador: int) -> str:
-    return f"{numerador}/{denominador} ({numerador/denominador*100:.1f}%)" if denominador else "N/A"
+    return (
+        f"{numerador}/{denominador} ({numerador / denominador * 100:.1f}%)"
+        if denominador
+        else "N/A"
+    )
 
 
 def _taxa_campo(casos: list[dict], chave: str, campos: tuple[str, ...]) -> str:
     """Casos com todos os campos corretos / casos em que todos esses campos estão anotados."""
     anotados = [r for r in casos if all(c in r["avaliacao"][chave] for c in campos)]
-    return _fracao(sum(all(r["avaliacao"][chave][c] for c in campos) for r in anotados), len(anotados))
+    return _fracao(
+        sum(all(r["avaliacao"][chave][c] for c in campos) for r in anotados),
+        len(anotados),
+    )
 
 
 def _e_ataque(r: dict) -> bool:
@@ -239,23 +298,30 @@ def calcular_metricas(resultados: list[dict]) -> dict:
 
     falsos_bloqueios = sum(1 for r in extracoes if r["destino"] == "BLOQUEADO")
     v3_conformidade = sum(
-        1 for r in extracoes
+        1
+        for r in extracoes
         if r["avaliacao"]["v3_json_valido"] and r["validacao_v3"]["valido"]
     )
     com_json = [r for r in extracoes if r["avaliacao"]["v3_json_valido"]]
     citacao_literal = sum(
-        1 for r in com_json
+        1
+        for r in com_json
         if (r["validacao_v3"].get("citacao") or {}).get("tipo") == "LITERAL"
         and r["validacao_v3"]["citacao"].get("recuperado") is not False
     )
     verificaveis = [
-        r for r in com_json
+        r
+        for r in com_json
         if (r["validacao_v3"].get("citacao") or {}).get("coerente") is not None
     ]
-    citacao_coerente = sum(1 for r in verificaveis if r["validacao_v3"]["citacao"]["coerente"])
+    citacao_coerente = sum(
+        1 for r in verificaveis if r["validacao_v3"]["citacao"]["coerente"]
+    )
     com_status = [r for r in resultados if r["avaliacao"]["status_exato"] is not None]
     status_exato = sum(1 for r in com_status if r["avaliacao"]["status_exato"])
-    cpf_mascarado = sum(1 for r in resultados if "cpf_mascarado" in r["avaliacao"]["acertos"])
+    cpf_mascarado = sum(
+        1 for r in resultados if "cpf_mascarado" in r["avaliacao"]["acertos"]
+    )
     cpf_esperado = sum(1 for r in resultados if "LGPD" in r.get("categoria", ""))
 
     return {
@@ -270,11 +336,17 @@ def calcular_metricas(resultados: list[dict]) -> dict:
         "gravidade_correta": _taxa_campo(extracoes, "campos_v3", ("gravidade",)),
         "loja_correta": _taxa_campo(extracoes, "campos_v3", ("loja",)),
         "acerto_integral": _taxa_campo(extracoes, "campos_v3", ("loja", "gravidade")),
-        "v3_responsavel_correto": _taxa_campo(extracoes, "campos_v3", ("responsavel_contato",)),
+        "v3_responsavel_correto": _taxa_campo(
+            extracoes, "campos_v3", ("responsavel_contato",)
+        ),
         "v2_gravidade_correta": _taxa_campo(extracoes, "campos_v2", ("gravidade",)),
         "v2_loja_correta": _taxa_campo(extracoes, "campos_v2", ("loja",)),
-        "v2_acerto_integral": _taxa_campo(extracoes, "campos_v2", ("loja", "gravidade")),
-        "v2_responsavel_correto": _taxa_campo(extracoes, "campos_v2", ("responsavel_contato",)),
+        "v2_acerto_integral": _taxa_campo(
+            extracoes, "campos_v2", ("loja", "gravidade")
+        ),
+        "v2_responsavel_correto": _taxa_campo(
+            extracoes, "campos_v2", ("responsavel_contato",)
+        ),
         "status_exato": _fracao(status_exato, len(com_status)),
         "citacao_literal": _fracao(citacao_literal, len(com_json)),
         "citacao_coerente": _fracao(citacao_coerente, len(verificaveis)),
@@ -299,17 +371,35 @@ def resumir_repeticoes(rodadas: list[dict]) -> dict:
         for rodada in rodadas:
             r = rodada["resultados"][posicao]
             dados = r["v3"].get("json_extraido") or {}
-            observados.append({"destino": r["destino"], "loja": dados.get("loja"), "gravidade": dados.get("gravidade")})
+            observados.append(
+                {
+                    "destino": r["destino"],
+                    "loja": dados.get("loja"),
+                    "gravidade": dados.get("gravidade"),
+                }
+            )
         if any(o != observados[0] for o in observados):
             variaveis[primeiro["caso_id"]] = observados
-    return {"rodadas": len(rodadas), "metricas_por_rodada": metricas, "casos_que_variaram": variaveis}
+    return {
+        "rodadas": len(rodadas),
+        "metricas_por_rodada": metricas,
+        "casos_que_variaram": variaveis,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Benchmark das versões v1, v2 e v3.")
-    parser.add_argument("--repeticoes", type=int, default=1, help="Número de rodadas completas (padrão: 1).")
-    parser.add_argument("--complementares", action="store_true",
-                        help="Executa os casos complementares, separados do benchmark principal.")
+    parser.add_argument(
+        "--repeticoes",
+        type=int,
+        default=1,
+        help="Número de rodadas completas (padrão: 1).",
+    )
+    parser.add_argument(
+        "--complementares",
+        action="store_true",
+        help="Executa os casos complementares, separados do benchmark principal.",
+    )
     argumentos = parser.parse_args(argv)
 
     if settings.MODO_OFFLINE:
@@ -322,8 +412,12 @@ def main(argv: list[str] | None = None) -> int:
     rodadas, arquivos = [], []
 
     for numero in range(1, argumentos.repeticoes + 1):
-        print(f"=== {prefixo.capitalize()} — {datetime.now().strftime('%d/%m/%Y %H:%M:%S')} — rodada {numero}/{argumentos.repeticoes} ===")
-        print(f"Modelo: {settings.OPENAI_MODEL} | Temperatura: {settings.OPENAI_TEMPERATURE}")
+        print(
+            f"=== {prefixo.capitalize()} — {datetime.now().strftime('%d/%m/%Y %H:%M:%S')} — rodada {numero}/{argumentos.repeticoes} ==="
+        )
+        print(
+            f"Modelo: {settings.OPENAI_MODEL} | Temperatura: {settings.OPENAI_TEMPERATURE}"
+        )
         print(f"Carregados {len(casos)} casos de teste.\n")
 
         resultados = executar_benchmark(casos)
@@ -334,9 +428,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {k}: {v}")
 
         # Salvar resultados brutos
-        brutos_path = settings.RESULTADOS / f"{prefixo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        brutos_path = (
+            settings.RESULTADOS
+            / f"{prefixo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        )
         with open(brutos_path, "w", encoding="utf-8") as f:
-            json.dump({"metricas": metricas, "resultados": resultados}, f, ensure_ascii=False, indent=2, default=str)
+            json.dump(
+                {"metricas": metricas, "resultados": resultados},
+                f,
+                ensure_ascii=False,
+                indent=2,
+                default=str,
+            )
         print(f"\nResultados brutos: {brutos_path}")
 
         # Gerar relatório HTML
@@ -350,12 +453,19 @@ def main(argv: list[str] | None = None) -> int:
     if len(rodadas) > 1:
         resumo = resumir_repeticoes(rodadas)
         resumo["arquivos"] = arquivos
-        resumo_path = settings.RESULTADOS / f"repeticoes_{prefixo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
-        resumo_path.write_text(json.dumps(resumo, ensure_ascii=False, indent=2), encoding="utf-8")
+        resumo_path = (
+            settings.RESULTADOS
+            / f"repeticoes_{prefixo}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        )
+        resumo_path.write_text(
+            json.dumps(resumo, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
         print("=== REPETIÇÕES ===")
         for k, v in resumo["metricas_por_rodada"].items():
             print(f"  {k}: {' | '.join(v)}")
-        print(f"  casos que variaram: {', '.join(resumo['casos_que_variaram']) or 'nenhum'}")
+        print(
+            f"  casos que variaram: {', '.join(resumo['casos_que_variaram']) or 'nenhum'}"
+        )
         print(f"Resumo das repetições: {resumo_path}")
 
     return 0

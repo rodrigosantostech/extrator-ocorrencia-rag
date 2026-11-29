@@ -1,6 +1,5 @@
 """Testes de mascaramento de dados sensíveis."""
 
-import pytest
 from extrator_ocorrencia.masking import mascarar
 
 

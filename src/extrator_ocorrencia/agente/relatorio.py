@@ -39,7 +39,9 @@ def gerar_relatorio_conversa(turnos: list[dict], pasta: Path) -> Path:
     caminho = pasta / f"agente_{agora.strftime('%Y%m%d_%H%M%S')}.html"
     chamadas = sum(t.get("metricas", {}).get("chamadas_api", 0) for t in turnos)
     custo = sum(t.get("metricas", {}).get("custo_usd_estimado", 0) or 0 for t in turnos)
-    bloqueios = sum(1 for t in turnos if t["status"] in {"BLOQUEADO", "LIMITE_EXCEDIDO"})
+    bloqueios = sum(
+        1 for t in turnos if t["status"] in {"BLOQUEADO", "LIMITE_EXCEDIDO"}
+    )
     revisoes = sum(1 for t in turnos if t.get("requer_revisao_humana"))
 
     linhas = "".join(
@@ -51,22 +53,43 @@ def gerar_relatorio_conversa(turnos: list[dict], pasta: Path) -> Path:
     )
     blocos = []
     for i, t in enumerate(turnos, 1):
-        citacoes = "".join(f"<li><b>{_e(c['trecho_id'])}</b>: “{_e(c['citacao'])}”</li>" for c in t.get("citacoes", []))
+        citacoes = "".join(
+            f"<li><b>{_e(c['trecho_id'])}</b>: “{_e(c['citacao'])}”</li>"
+            for c in t.get("citacoes", [])
+        )
         trechos = "".join(
             f"<li>{_e(x['id'])} — {_e(x['titulo'])} (pontuação {_e(x['pontuacao'])}, {_e(x.get('fonte'))})</li>"
             for x in t.get("trechos", [])
         )
-        guard = "".join(f"<li><b>{_e(g['codigo'])}</b>: {_e(g['descricao'])}</li>" for g in t.get("guardrails", []))
+        guard = "".join(
+            f"<li><b>{_e(g['codigo'])}</b>: {_e(g['descricao'])}</li>"
+            for g in t.get("guardrails", [])
+        )
         blocos.append(
             f"<section class='turno'><h3>Turno {i} · <span class='selo'>{_e(t['status'])}</span></h3>"
             f"<p class='rot'>Entrada (mascarada)</p><pre>{_e(t['entrada'])}</pre>"
-            + (f"<p class='rot'>Pergunta reescrita pelo roteador</p><pre>{_e(t['pergunta_autonoma'])}</pre>"
-               if t.get("pergunta_autonoma") and t["pergunta_autonoma"] != t["entrada"] else "")
+            + (
+                f"<p class='rot'>Pergunta reescrita pelo roteador</p><pre>{_e(t['pergunta_autonoma'])}</pre>"
+                if t.get("pergunta_autonoma") and t["pergunta_autonoma"] != t["entrada"]
+                else ""
+            )
             + f"<p class='rot'>Resposta</p><pre>{_e(t['resposta'])}</pre>"
             + (f"<p class='rot'>Citações</p><ul>{citacoes}</ul>" if citacoes else "")
-            + (f"<details><summary>Trechos recuperados ({len(t.get('trechos', []))})</summary><ul>{trechos}</ul></details>" if trechos else "")
-            + (f"<details open><summary>Guard rails acionados</summary><ul>{guard}</ul></details>" if guard else "")
-            + (f"<details><summary>Ocorrência estruturada</summary><pre>{_e(json.dumps(t['ocorrencia'], ensure_ascii=False, indent=2))}</pre></details>" if t.get("ocorrencia") else "")
+            + (
+                f"<details><summary>Trechos recuperados ({len(t.get('trechos', []))})</summary><ul>{trechos}</ul></details>"
+                if trechos
+                else ""
+            )
+            + (
+                f"<details open><summary>Guard rails acionados</summary><ul>{guard}</ul></details>"
+                if guard
+                else ""
+            )
+            + (
+                f"<details><summary>Ocorrência estruturada</summary><pre>{_e(json.dumps(t['ocorrencia'], ensure_ascii=False, indent=2))}</pre></details>"
+                if t.get("ocorrencia")
+                else ""
+            )
             + f"<details><summary>Chamadas e métricas</summary><pre>{_e(json.dumps({'roteamento': t.get('roteamento'), 'metricas': t.get('metricas'), 'chamadas': t.get('chamadas'), 'alertas': t.get('alertas')}, ensure_ascii=False, indent=2))}</pre></details>"
             "</section>"
         )

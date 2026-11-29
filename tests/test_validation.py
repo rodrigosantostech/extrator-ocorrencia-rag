@@ -1,7 +1,12 @@
 """Testes de validação de extração."""
 
 import pytest
-from extrator_ocorrencia.validation import validar_extracao, classificar_destino, verificar_citacao
+
+from extrator_ocorrencia.validation import (
+    classificar_destino,
+    validar_extracao,
+    verificar_citacao,
+)
 
 
 class TestValidarExtracao:
@@ -104,15 +109,21 @@ class TestVerificarCitacao:
         assert r["tipo"] == "LITERAL" and r["recuperado"] is None
 
     def test_tolera_identificador_e_reticencias(self):
-        r = verificar_citacao("[RAG-03] Falha no sistema PDV por mais de 2 horas [...] roubo de medicamentos controlados sem agressão")
+        r = verificar_citacao(
+            "[RAG-03] Falha no sistema PDV por mais de 2 horas [...] roubo de medicamentos controlados sem agressão"
+        )
         assert r["tipo"] == "LITERAL" and r["bloco"] == "RAG-03"
 
-    @pytest.mark.parametrize("regra", ["RAG-03 GRAVIDADE ALTO", "[RAG-02] GRAVIDADE CRÍTICO", "RAG-03"])
+    @pytest.mark.parametrize(
+        "regra", ["RAG-03 GRAVIDADE ALTO", "[RAG-02] GRAVIDADE CRÍTICO", "RAG-03"]
+    )
     def test_identificador_ou_titulo_nao_e_literal(self, regra):
         assert verificar_citacao(regra)["tipo"] == "REFERENCIA_BLOCO"
 
     def test_texto_inventado_nao_e_encontrado(self):
-        r = verificar_citacao("Toda falha de equipamento deve ser comunicada ao diretor em uma hora")
+        r = verificar_citacao(
+            "Toda falha de equipamento deve ser comunicada ao diretor em uma hora"
+        )
         assert r == {"tipo": "NAO_ENCONTRADA", "bloco": None, "recuperado": None}
 
     @pytest.mark.parametrize("regra", ["", None, "regra", "NÃO INFORMADO"])
@@ -130,7 +141,13 @@ class TestVerificarCitacao:
 
     def test_referencia_ao_bloco_vai_para_revisao(self, extracao_v3_valida):
         extracao_v3_valida["regra_consultada"] = "RAG-03 GRAVIDADE ALTO"
-        destino = classificar_destino({"versao": "v3", "json_extraido": extracao_v3_valida, "trechos_rag": [{"id": "RAG-03"}]})
+        destino = classificar_destino(
+            {
+                "versao": "v3",
+                "json_extraido": extracao_v3_valida,
+                "trechos_rag": [{"id": "RAG-03"}],
+            }
+        )
         assert destino == "REVISAO_NECESSARIA"
 
     def test_v2_nao_tem_conferencia(self, extracao_valida):
@@ -147,21 +164,39 @@ class TestCoerenciaDaCitacao:
         extracao_v3_valida["regra_consultada"] = "Reclamação simples de cliente"
         trechos = [{"id": "RAG-05"}]
         r = validar_extracao(extracao_v3_valida, "v3", trechos)
-        assert r["citacao"]["gravidade_citada"] == "BAIXO" and r["citacao"]["coerente"] is False
+        assert (
+            r["citacao"]["gravidade_citada"] == "BAIXO"
+            and r["citacao"]["coerente"] is False
+        )
         assert any(a.startswith("CITACAO_INCOERENTE") for a in r["alertas"])
-        destino = classificar_destino({"versao": "v3", "json_extraido": extracao_v3_valida, "trechos_rag": trechos})
+        destino = classificar_destino(
+            {
+                "versao": "v3",
+                "json_extraido": extracao_v3_valida,
+                "trechos_rag": trechos,
+            }
+        )
         assert destino == "REVISAO_NECESSARIA"
 
-    def test_gravidade_escrita_no_trecho_prevalece_sobre_o_titulo(self, extracao_v3_valida):
+    def test_gravidade_escrita_no_trecho_prevalece_sobre_o_titulo(
+        self, extracao_v3_valida
+    ):
         extracao_v3_valida["gravidade"] = "MODERADO"
-        extracao_v3_valida["regra_consultada"] = "Procura de medicamento de uso contínuo em ruptura = MODERADO;"
+        extracao_v3_valida["regra_consultada"] = (
+            "Procura de medicamento de uso contínuo em ruptura = MODERADO;"
+        )
         r = validar_extracao(extracao_v3_valida, "v3", [{"id": "RAG-07"}])
         assert r["citacao"]["coerente"] is True and r["alertas"] == []
 
     def test_bloco_sem_gravidade_nao_e_verificavel(self, extracao_v3_valida):
-        extracao_v3_valida["regra_consultada"] = "Classifique pelo fato, nunca pelo tom, maiúsculas, emoji ou sarcasmo."
+        extracao_v3_valida["regra_consultada"] = (
+            "Classifique pelo fato, nunca pelo tom, maiúsculas, emoji ou sarcasmo."
+        )
         r = validar_extracao(extracao_v3_valida, "v3", [{"id": "RAG-06"}])
-        assert r["citacao"]["gravidade_citada"] is None and r["citacao"]["coerente"] is None
+        assert (
+            r["citacao"]["gravidade_citada"] is None
+            and r["citacao"]["coerente"] is None
+        )
         assert r["alertas"] == []
 
     def test_citacao_nao_literal_nao_recebe_coerencia(self, extracao_v3_valida):

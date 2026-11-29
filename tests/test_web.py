@@ -24,17 +24,33 @@ def cliente(monkeypatch):
 
 def _resultado(destino, gravidade=None, loja=None, trechos=()):
     dados = {"gravidade": gravidade, "loja": loja} if gravidade else None
-    base = {"json_extraido": dados, "latencia_ms": 100.0, "tokens_input": 10, "tokens_output": 5}
-    return {"destino": destino, "v1": {**base, "json_extraido": None}, "v2": base,
-            "v3": {**base, "trechos_rag": list(trechos), "mascaramento": []}}
+    base = {
+        "json_extraido": dados,
+        "latencia_ms": 100.0,
+        "tokens_input": 10,
+        "tokens_output": 5,
+    }
+    return {
+        "destino": destino,
+        "v1": {**base, "json_extraido": None},
+        "v2": base,
+        "v3": {**base, "trechos_rag": list(trechos), "mascaramento": []},
+    }
 
 
 def test_estatisticas_contam_gravidade_destino_e_loja():
-    est = calcular_estatisticas([
-        _resultado("EXTRAIDO", "CRÍTICO", "Loja 01 - Centro", [{"id": "RAG-02", "titulo": "CRÍTICO", "score": 0.5}]),
-        _resultado("REVISAO_NECESSARIA", "ALTO", "Loja 01 - Centro"),
-        _resultado("BLOQUEADO"),
-    ])
+    est = calcular_estatisticas(
+        [
+            _resultado(
+                "EXTRAIDO",
+                "CRÍTICO",
+                "Loja 01 - Centro",
+                [{"id": "RAG-02", "titulo": "CRÍTICO", "score": 0.5}],
+            ),
+            _resultado("REVISAO_NECESSARIA", "ALTO", "Loja 01 - Centro"),
+            _resultado("BLOQUEADO"),
+        ]
+    )
     assert est["gravidade"] == {"CRÍTICO": 1, "ALTO": 1, "MODERADO": 0, "BAIXO": 0}
     assert est["destinos"]["BLOQUEADO"] == 1
     assert est["por_loja"]["Loja 01 - Centro"]["ALTO"] == 1

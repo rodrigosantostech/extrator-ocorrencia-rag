@@ -101,8 +101,8 @@ A base é lida com quebras de linha LF, fixadas no `.gitattributes`, porque o ma
 
 - **Pipeline avaliado:** implementado e medido com `gpt-4o-mini` e temperatura 0.0. Os 16 casos foram executados em cinco rodadas preservadas, e os 71 complementares em uma rodada (veja [Métricas](#métricas-do-benchmark)).
 - **Assistente e extração unitária:** implementados com a Responses API e `gpt-6-luna` por padrão. Duas consultas sintéticas foram conferidas em 23/11/2026; não há benchmark desta frente.
-- **Agente conversacional:** implementado na interface web, reaproveitando as duas frentes como ferramentas. Validado em 28/11/2026 com seis turnos reais e testes locais; não há benchmark do agente.
-- **Testes:** 183 testes locais sem API passam com `pytest`, cobrindo as duas frentes e o agente.
+- **Agente conversacional:** implementado na interface web, reaproveitando as duas frentes como ferramentas. Validado em 28/11/2026 com seis turnos reais e testes locais; avaliação do roteador em 28/11/2026: 23/24 (96%) com o modelo e 16/24 (67%) no roteamento local, em 24 casos sintéticos; as ferramentas não são reavaliadas nessa medição.
+- **Testes:** 189 testes locais sem API passam com `pytest`, cobrindo as duas frentes e o agente. Ruff sem apontamentos (lint e formatação).
 
 As metas acadêmicas só podem ser avaliadas pelas métricas medidas do pipeline; os testes locais não as comprovam. Percentuais e status declarados no documento Word de referência continuam sem comprovação neste repositório.
 
@@ -176,7 +176,14 @@ Guard rails aplicados em cada turno:
 
 Cada resposta exibe o estado, a ferramenta, as fontes citadas, os trechos recuperados, os guard rails acionados e a auditoria do turno (roteamento, chamadas, tokens, custo estimado e latência). **Relatório da conversa** gera o HTML auditável em `results/agente_*.html`. Sem chave da API, o agente apenas recupera trechos do manual e não simula análises.
 
-O agente usa `OPENAI_MODEL` no roteador e na consulta e `OPENAI_MODEL_PIPELINE` na análise de ocorrência. Ele não tem benchmark próprio: a validação de 28/11/2026 cobriu seis turnos reais e 39 testes locais, sem medir taxas de acerto.
+O agente usa `OPENAI_MODEL` no roteador e na consulta e `OPENAI_MODEL_PIPELINE` na análise de ocorrência. O roteador tem avaliação própria, que executa somente guard rails de entrada e roteamento (uma chamada por caso):
+
+```powershell
+.\.venv\Scripts\python.exe -m extrator_ocorrencia.agente.avaliacao            # com API (24 casos, cerca de 22 chamadas)
+.\.venv\Scripts\python.exe -m extrator_ocorrencia.agente.avaliacao --offline  # somente roteamento local
+```
+
+Resultado medido em 28/11/2026 (`gpt-6-luna`, dataset `data/datasets/agente/casos_roteador_v1.jsonl`): roteador do modelo 23/24 (96%); roteamento local 16/24 (67%); reescrita de continuação 2/2 pela conferência heurística de termos; 22 chamadas, 9.138 tokens, custo estimado de US$ 0,0013. A falha foi AG-24 (pedido de senha): os guard rails não bloquearam, e o roteador classificou como fora de escopo, o que leva à resposta fixa de recusa. O conjunto é pequeno, sintético e não congelado; o resultado não generaliza.
 
 ### Benchmark e juiz
 
@@ -297,7 +304,7 @@ Entrada ──► Minimização ──► Filtro ──► RAG 189 trechos (mani
 | `src/extrator_ocorrencia/base.py` e `rag.py` | Manifesto, integridade e índice dos 189 trechos |
 | `src/extrator_ocorrencia/extracao.py` e `assistente.py` | Extração unitária v1–v3 e consulta em duas etapas |
 | `src/extrator_ocorrencia/privacidade.py` e `relatorio.py` | Minimização, filtros e relatórios HTML/JSON do assistente |
-| `tests/` | 183 testes locais sem API (`pytest`; os do assistente também rodam com `unittest`) |
+| `tests/` | 189 testes locais sem API (`pytest`; os do assistente também rodam com `unittest`) |
 | `data/documents/manual_v2026_3/` | Base documental com manifesto |
 | `data/datasets/` | 16 casos do benchmark e 71 complementares |
 | `data/examples/` | Perguntas sintéticas de consulta |

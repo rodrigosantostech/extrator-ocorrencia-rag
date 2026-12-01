@@ -13,6 +13,15 @@ O repositório reúne duas frentes desenvolvidas em paralelo pelo grupo e integr
 
 As duas frentes compartilham o manual v2026.3, o contrato de saída e as regras deste repositório, mas usam índices RAG e clientes de API próprios (veja [Arquitetura](#arquitetura)).
 
+## Entrega do Trabalho Final (02/12/2026)
+
+Para a avaliação, comece pela pasta [`docs/entrega/`](docs/entrega/):
+
+- [Caderno do projeto](docs/entrega/CADERNO_PROJETO.md): tarefa, usuário, critério, recurso, prompts, resultados, falha explicada, risco, cuidado e limites.
+- [Planilha de testes](docs/entrega/planilha_testes.csv): cinco casos, com o resultado esperado registrado antes e o resultado observado em v1, v2 e v3 (abre no Excel).
+- [Evidências](docs/entrega/evidencias/): saídas brutas da rodada real de 28/11/2026, identificadas por caso e versão.
+- Script da opção A: `scripts/montar_entrega.py`, que confere os casos e gera a planilha e as evidências sem chamar a API.
+
 ## Documentação
 
 - [Requisitos oficiais do MBA](docs/TRABALHO_MBA.md): exigências R1–R5 e entregáveis E1–E4.

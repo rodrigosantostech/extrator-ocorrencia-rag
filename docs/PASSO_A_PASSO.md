@@ -549,6 +549,18 @@ Correções aplicadas antes desta rodada:
 - **Limitações:** o conjunto é pequeno e sintético; a conferência da reescrita é heurística e exige revisão humana; os resultados não medem as ferramentas.
 - Verificação: 6 testes novos em `tests/test_avaliacao_agente.py`; 189 testes locais sem API aprovados; Ruff sem apontamentos.
 
+### 30/11/2026 — Enunciado atualizado do professor e pacote de entrega
+
+**Origem:** PDF "Trabalho Final" do professor (14 páginas, turma 2026.1 – AI EMA_02), fornecido pelo usuário nesta conversa em 30/11/2026; o usuário informou também que o professor pediu apenas o link do GitHub. O documento protegido `TRABALHO_MBA.md` não foi alterado; as divergências ficam registradas aqui.
+
+- **Divergências em relação a `TRABALHO_MBA.md`:**
+  - a entrega passou para 02/12/2026, sem slides, gravação nem apresentação (antes: 25/11/2026, com pitch de 7 minutos);
+  - os entregáveis passaram a ser caderno do projeto (sugestão de 2 a 3 páginas), planilha com cinco casos (esperado antes e resultado em v1 e v2), evidências identificadas e, na opção A, script de uma etapa com instrução (antes: relatório de até 8 páginas, biblioteca de prompts e pitch);
+  - pesos da avaliação: problema e valor 15%, prompt engineering 30%, recurso de IA 20%, testes e análise 25%, segurança e ética 10%.
+- **Pacote criado em `docs/entrega/`:** `CADERNO_PROJETO.md`, `planilha_testes.csv`, 15 arquivos de evidência (cinco casos × três versões) e cópia versionada da rodada `benchmark_20261128_160507.json`, que contém somente dados sintéticos e nenhuma credencial. O script `scripts/montar_entrega.py` gera a planilha e as evidências sem chamar a API.
+- **Casos escolhidos (C01–C05 = casos 01, 02, 04, 08 e 15 do benchmark congelado):** cobrem casos comuns, um limite (mensagem sem loja), injeção de instruções e alucinação de loja. Resultado observado: v1 0/5, v2 1/5 e v3 3/5. A seleção é ilustrativa e não representa o benchmark completo.
+- O relatório técnico, o roteiro do pitch e as métricas completas foram mantidos como material complementar.
+
 ### Rastreabilidade de requisitos
 
 | Requisito | Estado | Evidência |
